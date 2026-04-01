@@ -24,8 +24,6 @@
 
 - Prefer explicit types for public function boundaries.
 - Avoid `any`.
-- Model backend data with DTOs and frontend data with separate model types.
-- Export small reusable types near the owning module.
 
 ## Components
 
@@ -39,12 +37,6 @@
 - Use lightweight mock pages for the rest of the route map.
 - Add deeper implementation only when the team is ready to build that module for real.
 - Keep validation close to the feature form.
-
-## Imports and Strings
-
-- Keep imports ordered and grouped cleanly.
-- Use absolute `@/` imports inside `src`.
-- Do not hardcode user-facing strings when avoidable; place them in i18n dictionaries.
 
 ## Adding a New Module
 

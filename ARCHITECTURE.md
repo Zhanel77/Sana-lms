@@ -59,8 +59,6 @@ This repository is an architecture showcase for a role-based educational platfor
 
 ## Data Rules
 
-- Route handlers under `src/app/api` are used sparingly to illustrate the pattern.
-- `infrastructure/http/*` is the only place UI-facing code should call the HTTP client.
 - DTOs are mapped to frontend models before widgets or features consume them.
 
 ## State Rules
