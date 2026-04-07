@@ -1,10 +1,5 @@
-import { LocalizedPlaceholderWidget } from "@/widgets/common/ui/localized-placeholder-widget";
+import { OrganizationsWidget } from "@/widgets/organizations/ui/organizations-widget";
 
 export default function AdminOrganizationsPage() {
-  return (
-    <LocalizedPlaceholderWidget
-      descriptionKey="common.placeholders.organizations"
-      titleKey="navigation.admin.organizations"
-    />
-  );
+  return <OrganizationsWidget />;
 }
