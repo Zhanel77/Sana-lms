@@ -1,6 +1,6 @@
 import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
-import "./globals.css";
+import "@/shared/style/globals.scss";
 
 import { ColorSchemeScript } from "@mantine/core";
 import type { Metadata } from "next";
