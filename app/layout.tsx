@@ -11,6 +11,7 @@ import { appConfig } from "@/shared/config/app-config";
 import { getDictionary } from "@/shared/i18n/lib/dictionary";
 import { getRequestLocale } from "@/shared/i18n/lib/request-locale";
 import { AppProviders } from "@/shared/providers/app-providers";
+import { AppShellLayout } from "@/shared/ui/app-shell-layout";
 
 const manrope = Manrope({
   subsets: ["latin", "cyrillic"],
@@ -47,7 +48,7 @@ export default async function RootLayout({
       </head>
       <body>
         <AppProviders initialDictionary={dictionary} initialLocale={locale}>
-          {children}
+          <AppShellLayout>{children}</AppShellLayout>
         </AppProviders>
       </body>
     </html>

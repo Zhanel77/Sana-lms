@@ -40,7 +40,7 @@ function formatOrganizationType(type: Organization["type"]): string {
   return labelMap[type];
 }
 
-export function OrganizationsWidget() {
+export default function OrganizationsPage() {
   const organizationsQuery = useOrganizations();
   const createOrganizationMutation = useCreateOrganization();
   const updateOrganizationMutation = useUpdateOrganization();
@@ -96,12 +96,10 @@ export function OrganizationsWidget() {
   }
 
   return (
-    <Stack gap="lg">
+    <Stack gap="lg" maw={1200} mx="auto">
       <PageHeader
         actions={
-          <AppButton onClick={() => setCreateOpened(true)}>
-            Create organization
-          </AppButton>
+          <AppButton onClick={() => setCreateOpened(true)}>Create organization</AppButton>
         }
         description="A small CRUD spike connected to the local Encore backend through a generated TypeScript client."
         documentTitle="Organizations"
