@@ -4,41 +4,48 @@ This repository is an architecture showcase for a role-based educational platfor
 
 ## Core Layers
 
-### `src/app`
+### `app`
+
 - Use for routing, layouts, route handlers, loading states, and entry-point pages only.
 - Keep `page.tsx` thin. A page should usually compose one widget and pass route params.
 - Do not place business logic, form state, DTO mapping, or raw data fetching details here.
 
 ### `src/shared`
+
 - Use for cross-project foundations: theme, UI primitives, config, i18n, base HTTP client, helpers, and client stores.
 - Shared code must be generic and safe to reuse across business domains.
 - Do not import from `entities`, `features`, `widgets`, or `processes`.
 
 ### `src/entities`
+
 - Use for domain models, DTOs, mappers, and small domain-focused UI building blocks.
 - This is the place to separate backend response shape from frontend model shape.
 - Do not place page composition, workflows, or shell-level concerns here.
 - Example kept in repo: `entities/course`.
 
 ### `src/features`
+
 - Use for user actions: forms, filters, toggles, and focused mutations.
 - A feature should solve one interaction clearly.
 - Do not turn features into page-sized modules.
 - Examples kept in repo: `auth/login-form`, `auth/forgot-password-form`, `filters/course-filters`.
 
 ### `src\widgets`
+
 - Use for page sections and page composition blocks.
 - Widgets combine entities, features, and shared UI into screens the router can render.
 - Do not put transport-layer code or DTO mapping here.
 - Examples kept in repo: dashboards, auth pages, course catalog, placeholder modules.
 
 ### `src/processes`
+
 - Use for multi-step or cross-feature flows such as SSO callback handling or learning assignment journeys.
 - Keep processes orchestrational rather than low-level.
 - Do not duplicate entity or feature logic here.
 - Example kept in repo: `processes/learning-assignment`.
 
 ### `src/infrastructure`
+
 - Use for API modules, mock repositories, and external integration adapters.
 - UI code should call infrastructure functions, not `fetch` directly.
 - Do not render React UI from this layer.
