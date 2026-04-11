@@ -18,6 +18,8 @@ type RequestOptions = {
   method?: HttpMethod;
 };
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+
 async function parseJsonSafely(response: Response): Promise<unknown> {
   const text = await response.text();
 
@@ -48,9 +50,9 @@ async function request<T>(url: string, options: RequestOptions = {}): Promise<T>
   if (!response.ok) {
     const message =
       typeof payload === "object" &&
-      payload !== null &&
-      "message" in payload &&
-      typeof payload.message === "string"
+        payload !== null &&
+        "message" in payload &&
+        typeof payload.message === "string"
         ? payload.message
         : `Request failed with status ${response.status}`;
 
@@ -72,5 +74,30 @@ export const httpClient = {
   },
   delete<T>(url: string, options?: Omit<RequestOptions, "body" | "method">) {
     return request<T>(url, { ...options, method: "DELETE" });
+  },
+};
+
+function authRequest<T>(url: string, accessToken: string, options: RequestOptions = {}): Promise<T> {
+  return request<T>(`${API_BASE_URL}${url}`, {
+    ...options,
+    headers: {
+      ...options.headers,
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+}
+
+export const authHttpClient = {
+  get<T>(url: string, accessToken: string, options?: Omit<RequestOptions, "body" | "method">) {
+    return authRequest<T>(url, accessToken, { ...options, method: "GET" });
+  },
+  post<T>(url: string, accessToken: string, body?: unknown, options?: Omit<RequestOptions, "body" | "method">) {
+    return authRequest<T>(url, accessToken, { ...options, method: "POST", body });
+  },
+  patch<T>(url: string, accessToken: string, body?: unknown, options?: Omit<RequestOptions, "body" | "method">) {
+    return authRequest<T>(url, accessToken, { ...options, method: "PATCH", body });
+  },
+  delete<T>(url: string, accessToken: string, options?: Omit<RequestOptions, "body" | "method">) {
+    return authRequest<T>(url, accessToken, { ...options, method: "DELETE" });
   },
 };

@@ -15,13 +15,13 @@ import {
   ThemeIcon,
 } from "@mantine/core";
 import { IconBell, IconLogout } from "@tabler/icons-react";
+import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { roleNavigationConfig } from "@/shared/config/navigation/navigation.config";
 import { useTranslation } from "@/shared/i18n/hooks/use-translation";
-import { createMockUser, useAuthStore } from "@/shared/store/auth-store";
 import { useAppShellStore } from "@/shared/store/app-shell-store";
 import { useNotificationUiStore } from "@/shared/store/notification-ui-store";
 import type { Role } from "@/shared/types/common";
@@ -35,14 +35,19 @@ type RoleAppShellProps = {
 
 export function RoleAppShell({ children, role }: RoleAppShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { closeMobile, desktopOpened, mobileOpened, toggleDesktop, toggleMobile } =
     useAppShellStore();
   const { close, isOpen, open } = useNotificationUiStore();
-  const { signOut, user } = useAuthStore();
+  const { data: session, status } = useSession();
   const { t } = useTranslation();
 
-  const currentUser = user?.role === role ? user : createMockUser(role);
+  const userName = session?.user?.name ?? t(`common.shell.roleTitles.${role}`);
+  const userEmail = session?.user?.email ?? "";
+  const userInitials = userName
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2);
 
   return (
     <>
@@ -77,26 +82,19 @@ export function RoleAppShell({ children, role }: RoleAppShellProps) {
               </ActionIcon>
               <Group gap="sm">
                 <Avatar color="brand" radius="xl">
-                  {currentUser.fullName
-                    .split(" ")
-                    .map((part) => part[0])
-                    .join("")
-                    .slice(0, 2)}
+                  {userInitials}
                 </Avatar>
                 <Stack gap={0} visibleFrom="sm">
                   <Text fw={600} size="sm">
-                    {currentUser.fullName}
+                    {userName}
                   </Text>
                   <Text c="dimmed" size="xs">
-                    {currentUser.title}
+                    {userEmail}
                   </Text>
                 </Stack>
               </Group>
               <ActionIcon
-                onClick={() => {
-                  signOut();
-                  router.push("/login");
-                }}
+                onClick={() => signOut({ callbackUrl: "/login" })}
                 size="lg"
                 variant="subtle"
               >

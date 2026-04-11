@@ -2,6 +2,7 @@
 
 import { MantineProvider } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
+import { SessionProvider } from "next-auth/react";
 import type { ReactNode } from "react";
 
 import type { Locale } from "@/shared/i18n/config/locales";
@@ -21,14 +22,16 @@ export function AppProviders({
   initialLocale,
 }: AppProvidersProps) {
   return (
-    <MantineProvider defaultColorScheme="light" theme={mantineTheme}>
-      <I18nProvider
-        initialDictionary={initialDictionary}
-        initialLocale={initialLocale}
-      >
-        <Notifications position="top-right" />
-        {children}
-      </I18nProvider>
-    </MantineProvider>
+    <SessionProvider>
+      <MantineProvider defaultColorScheme="light" theme={mantineTheme}>
+        <I18nProvider
+          initialDictionary={initialDictionary}
+          initialLocale={initialLocale}
+        >
+          <Notifications position="top-right" />
+          {children}
+        </I18nProvider>
+      </MantineProvider>
+    </SessionProvider>
   );
 }
