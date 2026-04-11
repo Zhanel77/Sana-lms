@@ -2,13 +2,6 @@ export const KEYCLOAK_ROLES = ["SA", "ADM", "HR", "EMP"] as const;
 
 export type KeycloakRole = (typeof KEYCLOAK_ROLES)[number];
 
-const ROLE_TO_ZONE: Record<KeycloakRole, "admin" | "hr" | "employee"> = {
-    SA: "admin",
-    ADM: "admin",
-    HR: "hr",
-    EMP: "employee",
-};
-
 const ROLE_PRIORITY: KeycloakRole[] = ["SA", "ADM", "HR", "EMP"];
 
 export function hasRole(roles: string[], role: KeycloakRole): boolean {
@@ -26,8 +19,4 @@ export function getPrimaryRole(roles: string[]): KeycloakRole | null {
         }
     }
     return null;
-}
-
-export function mapRoleToRouteZone(role: KeycloakRole): "admin" | "hr" | "employee" {
-    return ROLE_TO_ZONE[role];
 }

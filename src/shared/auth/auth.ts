@@ -51,6 +51,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
             if (account) {
                 token.accessToken = account.access_token;
                 token.refreshToken = account.refresh_token;
+                token.idToken = account.id_token;
                 token.expiresAt = account.expires_at;
 
                 const ALLOWED_ROLES = ["SA", "ADM", "HR", "EMP"];
@@ -77,6 +78,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
         async session({ session, token }) {
             session.accessToken = token.accessToken as string;
             session.roles = (token.roles as string[]) ?? [];
+            session.idToken = token.idToken as string | undefined;
             session.error = token.error as string | undefined;
             return session;
         },
