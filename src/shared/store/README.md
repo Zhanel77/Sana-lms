@@ -2,11 +2,9 @@
 
 Use Zustand for client state such as:
 
-- auth UI/session shape
-- shell navigation state
 - locale selection
-- notification panel visibility
-- lightweight filters such as course filters
+- shell navigation state when that appears
+- lightweight shared UI state
 - local drafts when a feature genuinely needs them
 
 Do not use Zustand as:
@@ -17,4 +15,4 @@ Do not use Zustand as:
 
 When in doubt, prefer local component state or a dedicated API call over a global store.
 
-In this repo, the active store examples are intentionally small so the team sees one store per responsibility.
+In this repo, the active store example is `i18n-store.ts`. Server-state belongs in React Query, not in Zustand.

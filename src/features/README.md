@@ -1,6 +1,12 @@
 # `features`
 
-- Put focused user interactions here: forms, filters, destructive actions, toggles.
+- Put focused user interactions here: forms, filters, destructive actions, toggles, and query hooks.
 - A feature should do one thing well.
 - Do not turn features into route-sized screens.
-- In this simplified foundation, auth forms and course filters are the reference examples.
+
+Current examples in this repo live under `features/organizations`:
+
+- query hooks
+- create and edit modal
+- detail drawer
+- delete confirmation modal
