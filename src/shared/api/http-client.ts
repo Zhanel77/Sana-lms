@@ -50,9 +50,9 @@ async function request<T>(url: string, options: RequestOptions = {}): Promise<T>
   if (!response.ok) {
     const message =
       typeof payload === "object" &&
-        payload !== null &&
-        "message" in payload &&
-        typeof payload.message === "string"
+      payload !== null &&
+      "message" in payload &&
+      typeof payload.message === "string"
         ? payload.message
         : `Request failed with status ${response.status}`;
 
@@ -66,10 +66,18 @@ export const httpClient = {
   get<T>(url: string, options?: Omit<RequestOptions, "body" | "method">) {
     return request<T>(url, { ...options, method: "GET" });
   },
-  post<T>(url: string, body?: unknown, options?: Omit<RequestOptions, "body" | "method">) {
+  post<T>(
+    url: string,
+    body?: unknown,
+    options?: Omit<RequestOptions, "body" | "method">,
+  ) {
     return request<T>(url, { ...options, method: "POST", body });
   },
-  patch<T>(url: string, body?: unknown, options?: Omit<RequestOptions, "body" | "method">) {
+  patch<T>(
+    url: string,
+    body?: unknown,
+    options?: Omit<RequestOptions, "body" | "method">,
+  ) {
     return request<T>(url, { ...options, method: "PATCH", body });
   },
   delete<T>(url: string, options?: Omit<RequestOptions, "body" | "method">) {
@@ -77,7 +85,11 @@ export const httpClient = {
   },
 };
 
-function authRequest<T>(url: string, accessToken: string, options: RequestOptions = {}): Promise<T> {
+function authRequest<T>(
+  url: string,
+  accessToken: string,
+  options: RequestOptions = {},
+): Promise<T> {
   return request<T>(`${API_BASE_URL}${url}`, {
     ...options,
     headers: {
@@ -88,16 +100,34 @@ function authRequest<T>(url: string, accessToken: string, options: RequestOption
 }
 
 export const authHttpClient = {
-  get<T>(url: string, accessToken: string, options?: Omit<RequestOptions, "body" | "method">) {
+  get<T>(
+    url: string,
+    accessToken: string,
+    options?: Omit<RequestOptions, "body" | "method">,
+  ) {
     return authRequest<T>(url, accessToken, { ...options, method: "GET" });
   },
-  post<T>(url: string, accessToken: string, body?: unknown, options?: Omit<RequestOptions, "body" | "method">) {
+  post<T>(
+    url: string,
+    accessToken: string,
+    body?: unknown,
+    options?: Omit<RequestOptions, "body" | "method">,
+  ) {
     return authRequest<T>(url, accessToken, { ...options, method: "POST", body });
   },
-  patch<T>(url: string, accessToken: string, body?: unknown, options?: Omit<RequestOptions, "body" | "method">) {
+  patch<T>(
+    url: string,
+    accessToken: string,
+    body?: unknown,
+    options?: Omit<RequestOptions, "body" | "method">,
+  ) {
     return authRequest<T>(url, accessToken, { ...options, method: "PATCH", body });
   },
-  delete<T>(url: string, accessToken: string, options?: Omit<RequestOptions, "body" | "method">) {
+  delete<T>(
+    url: string,
+    accessToken: string,
+    options?: Omit<RequestOptions, "body" | "method">,
+  ) {
     return authRequest<T>(url, accessToken, { ...options, method: "DELETE" });
   },
 };

@@ -12,6 +12,6 @@ export async function getFederatedLogoutUrl() {
 
     return `${issuer}/protocol/openid-connect/logout?client_id=${clientId}&post_logout_redirect_uri=${encodeURIComponent(baseUrl)}&id_token_hint=${session.idToken}`;
   }
-  
+
   return null;
 }

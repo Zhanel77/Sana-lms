@@ -49,13 +49,8 @@ export function useUpdateOrganization() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      id,
-      input,
-    }: {
-      id: string;
-      input: UpdateOrganizationInput;
-    }) => updateOrganization(id, input),
+    mutationFn: ({ id, input }: { id: string; input: UpdateOrganizationInput }) =>
+      updateOrganization(id, input),
     onSuccess: (organization) => {
       void queryClient.invalidateQueries({
         queryKey: organizationsQueryKeys.all,

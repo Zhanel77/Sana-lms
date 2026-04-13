@@ -1,5 +1,9 @@
 import ruDictionary from "@/shared/i18n/dictionaries/ru";
-import { defaultLocale, supportedLocales, type Locale } from "@/shared/i18n/config/locales";
+import {
+  defaultLocale,
+  supportedLocales,
+  type Locale,
+} from "@/shared/i18n/config/locales";
 
 type DeepDictionaryShape<T> = {
   [Key in keyof T]: T[Key] extends string

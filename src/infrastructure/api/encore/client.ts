@@ -2,7 +2,8 @@ import { getSession } from "next-auth/react";
 
 import Client from "@/infrastructure/api/encore/generated/client";
 
-const localEncoreApiUrl = process.env.NEXT_PUBLIC_ENCORE_API_URL || "http://127.0.0.1:4000";
+const localEncoreApiUrl =
+  process.env.NEXT_PUBLIC_ENCORE_API_URL || "http://127.0.0.1:4000";
 
 let encoreClient: Client | null = null;
 
@@ -21,8 +22,7 @@ const authFetcher = async (input: RequestInfo | URL, init?: RequestInit) => {
       if (session?.accessToken) {
         headers.set("Authorization", `Bearer ${session.accessToken}`);
       }
-    } catch {
-    }
+    } catch {}
   }
 
   return fetch(input, { ...init, headers });

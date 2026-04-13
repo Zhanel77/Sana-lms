@@ -6,7 +6,8 @@ const ruDictionary = {
       notifications: "Уведомления",
       quickActions: "Быстрые действия",
       viewAll: "Смотреть все",
-      mockGuardNote: "Проверки ролей уже заложены и готовы к подключению реального auth backend.",
+      mockGuardNote:
+        "Проверки ролей уже заложены и готовы к подключению реального auth backend.",
       roleTitles: {
         public: "Публичная зона",
         employee: "Кабинет сотрудника",
@@ -79,7 +80,8 @@ const ruDictionary = {
     },
     special: {
       scormTitle: "Заглушка SCORM-плеера",
-      scormDescription: "Готово для сценариев запуска SCORM 1.2 / 2004 и событий прогресса.",
+      scormDescription:
+        "Готово для сценариев запуска SCORM 1.2 / 2004 и событий прогресса.",
       videoTitle: "Заглушка защищенного видео",
       videoDescription: "Резерв под HLS-проигрывание, прогресс и защиту от перемотки.",
       eventsTitle: "Заглушка календаря мероприятий",
@@ -164,8 +166,10 @@ const ruDictionary = {
       list: "Эталонный CRUD-модуль: DTO mapping, filters, widgets и mutation features.",
       create: "Используйте эту форму как эталон для следующих CRUD-сценариев команды.",
       edit: "Обновляйте карточку поставщика, сохраняя page composition тонкой.",
-      detail: "Карточка сущности, контекст договоров и действия собраны во widget, а не в route-файле.",
-      import: "Сюда позже можно подключить прием Excel и CSV без изменения архитектуры маршрутов.",
+      detail:
+        "Карточка сущности, контекст договоров и действия собраны во widget, а не в route-файле.",
+      import:
+        "Сюда позже можно подключить прием Excel и CSV без изменения архитектуры маршрутов.",
     },
     labels: {
       legalName: "Юр. название",

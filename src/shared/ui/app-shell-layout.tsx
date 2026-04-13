@@ -1,6 +1,16 @@
 "use client";
 
-import { ActionIcon, AppShell, Avatar, Burger, Group, NavLink, Stack, Text, ThemeIcon } from "@mantine/core";
+import {
+  ActionIcon,
+  AppShell,
+  Avatar,
+  Burger,
+  Group,
+  NavLink,
+  Stack,
+  Text,
+  ThemeIcon,
+} from "@mantine/core";
 import { IconBuilding, IconHome, IconLogout } from "@tabler/icons-react";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
@@ -26,12 +36,13 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
   const [mobileOpened, setMobileOpened] = useState(false);
   const { data: session } = useSession();
 
-  const userInitials = session?.user?.name
-    ?.split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase() ?? "?";
+  const userInitials =
+    session?.user?.name
+      ?.split(" ")
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() ?? "?";
 
   const handleLogout = async () => {
     const url = await getFederatedLogoutUrl();
