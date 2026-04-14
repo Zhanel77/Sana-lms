@@ -6,7 +6,8 @@ const kkDictionary = {
       notifications: "Хабарламалар",
       quickActions: "Жылдам әрекеттер",
       viewAll: "Барлығын көру",
-      mockGuardNote: "Рөлдік тексерулер қазірдің өзінде дайын, кейін нақты auth backend қосылады.",
+      mockGuardNote:
+        "Рөлдік тексерулер қазірдің өзінде дайын, кейін нақты auth backend қосылады.",
       roleTitles: {
         public: "Ашық аймақ",
         employee: "Қызметкер кабинеті",
@@ -57,12 +58,9 @@ const kkDictionary = {
         "Кейін мұнда ИИ ассистент оркестрациясы, диалог тарихы және policy-бақылау қосылады.",
       certificates:
         "Сертификат генерациясы мен мерзімін бақылау есептер мен тыңдаушы профиліне қосылады.",
-      organizations:
-        "Мұнда ұйым иерархиясы, департаменттер және қосымша топтар дамиды.",
-      users:
-        "Бұл аймақта пайдаланушыларды басқару, RBAC және access lifecycle дамиды.",
-      contracts:
-        "Мұнда шарт скандары, бюджет игеруі және аналитика қосылады.",
+      organizations: "Мұнда ұйым иерархиясы, департаменттер және қосымша топтар дамиды.",
+      users: "Бұл аймақта пайдаланушыларды басқару, RBAC және access lifecycle дамиды.",
+      contracts: "Мұнда шарт скандары, бюджет игеруі және аналитика қосылады.",
       tests:
         "Тест конструкторы ранжирлеу, сәйкестендіру, толтыру, single/multi select, weighted answer және image hotspot қолдауы тиіс.",
       categories:
@@ -79,9 +77,11 @@ const kkDictionary = {
     },
     special: {
       scormTitle: "SCORM плеерінің заглушкасы",
-      scormDescription: "SCORM 1.2 / 2004 іске қосу ағымдары мен progress оқиғаларына дайын.",
+      scormDescription:
+        "SCORM 1.2 / 2004 іске қосу ағымдары мен progress оқиғаларына дайын.",
       videoTitle: "Қорғалған видео заглушкасы",
-      videoDescription: "HLS ойнату, progress tracking және rewind шектеулері үшін резерв.",
+      videoDescription:
+        "HLS ойнату, progress tracking және rewind шектеулері үшін резерв.",
       eventsTitle: "Іс-шаралар күнтізбесінің заглушкасы",
       assessmentTitle: "360 бағалау заглушкасы",
       questsTitle: "Квест қозғалтқышының заглушкасы",
@@ -162,10 +162,13 @@ const kkDictionary = {
     },
     descriptions: {
       list: "DTO mapping, filters, widgets және mutation features көрсететін эталон CRUD модулі.",
-      create: "Бұл форманы келесі CRUD сценарийлері үшін команда эталоны ретінде қолданыңыз.",
+      create:
+        "Бұл форманы келесі CRUD сценарийлері үшін команда эталоны ретінде қолданыңыз.",
       edit: "Провайдер карточкасын жаңартып, page composition құрылымын жұқа ұстаңыз.",
-      detail: "Entity card, contract context және actions route файлында емес, widget ішінде жиналған.",
-      import: "Кейін Excel және CSV жүктеу осы жерге route архитектурасын өзгертпей қосылады.",
+      detail:
+        "Entity card, contract context және actions route файлында емес, widget ішінде жиналған.",
+      import:
+        "Кейін Excel және CSV жүктеу осы жерге route архитектурасын өзгертпей қосылады.",
     },
     labels: {
       legalName: "Заңды атауы",

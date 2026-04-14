@@ -75,7 +75,11 @@ export function OrganizationFormModal({
         })}
       >
         <Stack>
-          <AppInput label="Name" placeholder="Corporate academy" {...form.getInputProps("name")} />
+          <AppInput
+            label="Name"
+            placeholder="Corporate academy"
+            {...form.getInputProps("name")}
+          />
           <AppInput label="Code" placeholder="ACADEMY" {...form.getInputProps("code")} />
           <AppSelect
             data={organizationTypeOptions}
