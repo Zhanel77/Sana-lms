@@ -1,86 +1,106 @@
-# Frontend Architecture
+## Current Architecture
 
-This repository is an architecture showcase for a role-based educational platform, not a full starter kit. It keeps a few concrete examples in code and leaves the rest as lightweight mock routes so the team can learn the structure without inheriting unnecessary implementation.
+The real structure of the repository today is:
+
+```text
+app/
+src/
+  entities/
+  features/
+  infrastructure/
+  shared/
+  widgets/
+```
 
 ## Core Layers
 
 ### `app`
 
-- Use for routing, layouts, route handlers, loading states, and entry-point pages only.
-- Keep `page.tsx` thin. A page should usually compose one widget and pass route params.
-- Do not place business logic, form state, DTO mapping, or raw data fetching details here.
+- Use for App Router pages, route groups, layouts, loading states, and route handlers.
+- Keep `page.tsx` thin and composition-focused.
+- Do not place business logic, DTO mapping, query orchestration, or transport details here.
 
 ### `src/shared`
 
-- Use for cross-project foundations: theme, UI primitives, config, i18n, base HTTP client, helpers, and client stores.
-- Shared code must be generic and safe to reuse across business domains.
-- Do not import from `entities`, `features`, `widgets`, or `processes`.
+- Use for cross-project foundations: theme, providers, i18n, shared UI, config, helpers, and small client stores.
+- Shared code must stay domain-agnostic.
+- Do not import from route files.
 
 ### `src/entities`
 
-- Use for domain models, DTOs, mappers, and small domain-focused UI building blocks.
-- This is the place to separate backend response shape from frontend model shape.
-- Do not place page composition, workflows, or shell-level concerns here.
-- Example kept in repo: `entities/course`.
+- Use for frontend domain models and mapping from backend DTO shape to frontend shape.
+- Do not compose pages here.
 
 ### `src/features`
 
-- Use for user actions: forms, filters, toggles, and focused mutations.
-- A feature should solve one interaction clearly.
-- Do not turn features into page-sized modules.
-- Examples kept in repo: `auth/login-form`, `auth/forgot-password-form`, `filters/course-filters`.
+- Use for focused user interactions and module-specific data hooks.
+- Good examples: form modals, destructive confirmation flows, detail drawers, query hooks.
+- A feature should stay smaller than a whole page.
 
-### `src\widgets`
+### `src/widgets`
 
-- Use for page sections and page composition blocks.
-- Widgets combine entities, features, and shared UI into screens the router can render.
-- Do not put transport-layer code or DTO mapping here.
-- Examples kept in repo: dashboards, auth pages, course catalog, placeholder modules.
-
-### `src/processes`
-
-- Use for multi-step or cross-feature flows such as SSO callback handling or learning assignment journeys.
-- Keep processes orchestrational rather than low-level.
-- Do not duplicate entity or feature logic here.
-- Example kept in repo: `processes/learning-assignment`.
+- Use for page composition and large screen-level sections.
+- A route file should usually render a single widget.
 
 ### `src/infrastructure`
 
-- Use for API modules, mock repositories, and external integration adapters.
-- UI code should call infrastructure functions, not `fetch` directly.
-- Do not render React UI from this layer.
-- Examples kept in repo: `shared/api/http-client.ts`, `infrastructure/http/auth-api.ts`, `infrastructure/http/courses-api.ts`.
+- Use for backend integration code and external adapters.
+- Put generated clients, client factories, and module API wrappers here.
+- UI must not call raw `fetch` directly.
 
-## Routing Rules
+## Routing Structure
 
-- App Router lives in `src/app`.
-- Role zones are explicit: `/employee/*`, `/hr/*`, `/admin/*`.
-- Route groups organize layouts without changing URLs.
-- Root `/` redirects to `/login`.
+The app now uses route groups to separate public and private areas without changing URLs:
 
-## Scope of This Repo
+```text
+app/
+  layout.tsx
+  loading.tsx
+  (public)/
+    layout.tsx
+    page.tsx
+  (private)/
+    layout.tsx
+    organizations/
+      page.tsx
+```
 
-- Auth, role-based shells, dashboards, i18n, and the course catalog are the main living examples.
-- Most other routes are deliberate placeholders that demonstrate navigation, layout boundaries, and where future code should go.
-- The goal is to show structure and conventions first, not to prebuild every business module.
+### Root layout responsibilities
 
-## Data Rules
+`app/layout.tsx` is the global entry point only. It should contain:
 
-- DTOs are mapped to frontend models before widgets or features consume them.
+- global CSS imports
+- fonts
+- top-level metadata
+- Mantine providers
+- React Query provider
+- i18n provider
 
-## State Rules
+It should not contain a private shell.
 
-- Zustand is used for client state only: auth UI state, shell state, locale selection, notification panel state, and lightweight filters.
-- Do not use Zustand as a backend cache replacement.
-- Server data should stay in API modules and widget-level loading flows.
+### Public layout
 
-## Practical Extension Path
+`app/(public)/layout.tsx` is for pages that should render without the application shell.
 
-When adding a new real module:
+### Private layout
 
-1. Define DTOs and model types in `entities/<module>`.
-2. Add mapper functions in `entities/<module>/lib`.
-3. Add API functions in `infrastructure/http/<module>-api.ts`.
-4. Add user actions in `features/<module>/*`.
-5. Add page composition widgets in `widgets/<module>/*`.
-6. Keep App Router pages as thin wrappers in `src/app`.
+`app/(private)/layout.tsx` wraps protected pages with the shared application shell. At the moment the project has one private layout for all authenticated pages. Separate role-based layouts are intentionally postponed until the route map grows enough to justify them.
+
+## Backend Integration Rules
+
+- Generated Encore clients live in `src/infrastructure/api/encore/generated`.
+- Do not import generated clients directly into route files or UI components.
+- Wrap generated clients with module-level API functions in `src/infrastructure/api/<module>`.
+- Map backend DTOs to frontend models before the data reaches widgets and features.
+
+## Adding A New Module
+
+1. Add or extend the backend contract.
+2. Generate or update the Encore client if the backend contract changed.
+3. Add frontend model types in `src/entities/<module>/model`.
+4. Add mapping helpers in `src/entities/<module>/lib`.
+5. Add infrastructure API functions in `src/infrastructure/api/<module>`.
+6. Add feature-level hooks or actions in `src/features/<module>`.
+7. Add a page composition widget in `src/widgets/<module>`.
+8. Keep `app/.../page.tsx` thin and focused on rendering the widget.
+

@@ -8,9 +8,6 @@ import type {
   CreateOrganizationInput,
   Organization,
 } from "@/entities/organization/model/organization";
-import { DeleteOrganizationModal } from "@/features/organizations/ui/delete-organization-modal";
-import { OrganizationDetailsDrawer } from "@/features/organizations/ui/organization-details-drawer";
-import { OrganizationFormModal } from "@/features/organizations/ui/organization-form-modal";
 import {
   useCreateOrganization,
   useDeleteOrganization,
@@ -18,6 +15,9 @@ import {
   useOrganizations,
   useUpdateOrganization,
 } from "@/features/organizations/model/use-organizations";
+import { DeleteOrganizationModal } from "@/features/organizations/ui/delete-organization-modal";
+import { OrganizationDetailsDrawer } from "@/features/organizations/ui/organization-details-drawer";
+import { OrganizationFormModal } from "@/features/organizations/ui/organization-form-modal";
 import { AppButton } from "@/shared/ui/app-button";
 import { AppTable } from "@/shared/ui/app-table";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -40,7 +40,7 @@ function formatOrganizationType(type: Organization["type"]): string {
   return labelMap[type];
 }
 
-export default function OrganizationsPage() {
+export function OrganizationsPageWidget() {
   const organizationsQuery = useOrganizations();
   const createOrganizationMutation = useCreateOrganization();
   const updateOrganizationMutation = useUpdateOrganization();

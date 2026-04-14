@@ -1,30 +1,20 @@
 "use client";
 
-import {
-  ActionIcon,
-  AppShell,
-  Avatar,
-  Burger,
-  Group,
-  NavLink,
-  Stack,
-  Text,
-  ThemeIcon,
-} from "@mantine/core";
-import { IconBuilding, IconHome, IconLogout } from "@tabler/icons-react";
-import { useSession, signOut } from "next-auth/react";
+import { ActionIcon, AppShell, Avatar, Burger, Group, NavLink, Stack, Text, ThemeIcon } from "@mantine/core";
+import { IconBuilding, IconLogout } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { getFederatedLogoutUrl } from "@/shared/auth/actions";
 import { appConfig } from "@/shared/config/app-config";
+import { useTranslation } from "@/shared/i18n/hooks/use-translation";
 
 import { LocaleSwitcher } from "./locale-switcher";
+import { signOut, useSession } from "next-auth/react";
 
 const navItems = [
-  { href: "/", icon: IconHome, label: "Главная" },
-  { href: "/organizations", icon: IconBuilding, label: "Организации" },
+  { href: "/organizations", icon: IconBuilding, labelKey: "admin.organizations" },
 ] as const;
 
 type AppShellLayoutProps = {
@@ -33,6 +23,7 @@ type AppShellLayoutProps = {
 
 export function AppShellLayout({ children }: AppShellLayoutProps) {
   const pathname = usePathname();
+  const { t } = useTranslation("navigation");
   const [mobileOpened, setMobileOpened] = useState(false);
   const { data: session } = useSession();
 
@@ -108,10 +99,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
         <Stack gap={4}>
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
             return (
               <NavLink
@@ -119,7 +107,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
                 component={Link}
                 href={item.href}
                 key={item.href}
-                label={item.label}
+                label={t(item.labelKey)}
                 leftSection={
                   <ThemeIcon
                     color={active ? "brand" : "gray"}
