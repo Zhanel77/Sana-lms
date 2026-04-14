@@ -1,22 +1,24 @@
 "use client";
 
-import { Center, Stack, Text, Title } from "@mantine/core";
-import { useRouter } from "next/navigation";
+import { Center, Stack } from "@mantine/core";
+import { signIn } from "next-auth/react";
+import { useState } from "react";
 
 import { AppButton } from "@/shared/ui/app-button";
 
-export default function PublicHomePage() {
-  const router = useRouter();
+export default function HomePage() {
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async () => {
+    setLoading(true);
+    await signIn("keycloak", { callbackUrl: "/organizations" });
+  };
 
   return (
-    <Center mih="100dvh" px="md">
-      <Stack align="center" gap="md" maw={560} ta="center">
-        <Title order={1}>Sana Platform</Title>
-        <Text c="dimmed">
-          Public landing page for the frontend foundation.
-        </Text>
-        <AppButton onClick={() => router.push("/organizations")}>
-          Open organizations demo
+    <Center mih="100dvh">
+      <Stack align="center">
+        <AppButton loading={loading} onClick={handleLogin}>
+          Авторизация
         </AppButton>
       </Stack>
     </Center>

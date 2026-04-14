@@ -28,11 +28,7 @@ export const metadata: Metadata = {
   title: appConfig.name,
 };
 
-export default async function RootLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getRequestLocale();
   const dictionary = await getDictionary(locale);
 

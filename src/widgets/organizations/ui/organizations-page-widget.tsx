@@ -47,8 +47,12 @@ export function OrganizationsPageWidget() {
   const deleteOrganizationMutation = useDeleteOrganization();
 
   const [createOpened, setCreateOpened] = useState(false);
-  const [editingOrganization, setEditingOrganization] = useState<Organization | null>(null);
-  const [deletingOrganization, setDeletingOrganization] = useState<Organization | null>(null);
+  const [editingOrganization, setEditingOrganization] = useState<Organization | null>(
+    null,
+  );
+  const [deletingOrganization, setDeletingOrganization] = useState<Organization | null>(
+    null,
+  );
   const [detailsOrganizationId, setDetailsOrganizationId] = useState<string | null>(null);
 
   const detailsQuery = useOrganizationDetails(detailsOrganizationId);

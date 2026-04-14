@@ -1,6 +1,10 @@
 import { cookies, headers } from "next/headers";
 
-import { defaultLocale, supportedLocales, type Locale } from "@/shared/i18n/config/locales";
+import {
+  defaultLocale,
+  supportedLocales,
+  type Locale,
+} from "@/shared/i18n/config/locales";
 import { isLocale } from "@/shared/i18n/lib/dictionary";
 
 function detectLocaleFromHeader(headerValue: string | null): Locale {

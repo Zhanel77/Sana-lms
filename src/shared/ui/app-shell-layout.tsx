@@ -1,15 +1,17 @@
 "use client";
 
-import { AppShell, Burger, Group, NavLink, Stack, Text, ThemeIcon } from "@mantine/core";
-import { IconBuilding } from "@tabler/icons-react";
+import { ActionIcon, AppShell, Avatar, Burger, Group, NavLink, Stack, Text, ThemeIcon } from "@mantine/core";
+import { IconBuilding, IconLogout } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
+import { getFederatedLogoutUrl } from "@/shared/auth/actions";
 import { appConfig } from "@/shared/config/app-config";
 import { useTranslation } from "@/shared/i18n/hooks/use-translation";
 
 import { LocaleSwitcher } from "./locale-switcher";
+import { signOut, useSession } from "next-auth/react";
 
 const navItems = [
   { href: "/organizations", icon: IconBuilding, labelKey: "admin.organizations" },
@@ -23,6 +25,27 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
   const pathname = usePathname();
   const { t } = useTranslation("navigation");
   const [mobileOpened, setMobileOpened] = useState(false);
+  const { data: session } = useSession();
+
+  const userInitials =
+    session?.user?.name
+      ?.split(" ")
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() ?? "?";
+
+  const handleLogout = async () => {
+    const url = await getFederatedLogoutUrl();
+
+    await signOut({ redirect: false });
+
+    if (url) {
+      window.location.href = url;
+    } else {
+      window.location.href = "/";
+    }
+  };
 
   return (
     <AppShell
@@ -47,7 +70,28 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               {appConfig.shortName}
             </Text>
           </Group>
-          <LocaleSwitcher />
+          <Group>
+            <LocaleSwitcher />
+
+            {session?.user && (
+              <Group gap="sm" visibleFrom="xs">
+                <Avatar color="brand" radius="xl" size="sm">
+                  {userInitials}
+                </Avatar>
+                <Text fw={500} size="sm">
+                  {session.user.name}
+                </Text>
+                <ActionIcon
+                  color="red"
+                  onClick={handleLogout}
+                  title="Выйти"
+                  variant="subtle"
+                >
+                  <IconLogout size={18} />
+                </ActionIcon>
+              </Group>
+            )}
+          </Group>
         </Group>
       </AppShell.Header>
 
