@@ -64,6 +64,7 @@ Read more in:
 - `ARCHITECTURE.md`
 - `CODE_STYLE.md`
 - `app/README.md`
+- `src/infrastructure/ENCORE_CLIENT.md`
 
 ## Quality Checks
 
