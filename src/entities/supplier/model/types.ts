@@ -4,8 +4,8 @@ export const supplierTypes = ["LEGAL", "INDIVIDUAL"] as const;
 export type SupplierType = (typeof supplierTypes)[number];
 
 export const supplierTypeLabels: Record<SupplierType, string> = {
-  LEGAL: "Юридическое лицо",
-  INDIVIDUAL: "Физическое лицо",
+  LEGAL: "Юр. лицо",
+  INDIVIDUAL: "Физ. лицо",
 };
 
 // validation schema

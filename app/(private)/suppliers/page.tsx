@@ -1,4 +1,4 @@
-import SuppliersPage from '@/pages/suppliers/SuppliersPage';
+import SuppliersPage from '@/screens/suppliers/SuppliersPage';
 
 export const metadata = {
   title: 'Поставщики | Sana LMS',
