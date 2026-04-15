@@ -8,7 +8,6 @@ export const supplierTypeLabels: Record<SupplierType, string> = {
   INDIVIDUAL: "Физ. лицо",
 };
 
-// validation schema
 export const supplierSchema = z.object({
   id: z.string().uuid(),
   client_id: z.string().uuid(),
@@ -22,7 +21,6 @@ export const supplierSchema = z.object({
 });
 
 export type Supplier = z.infer<typeof supplierSchema>;
-
 export type CreateSupplierInput = Pick<Supplier, 'type' | 'name' | 'bin_or_iin' | 'local_content_pct'>;
 export type UpdateSupplierInput = Partial<CreateSupplierInput> & { is_active?: boolean };
 

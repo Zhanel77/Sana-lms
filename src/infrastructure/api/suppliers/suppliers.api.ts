@@ -1,4 +1,5 @@
-import { Supplier, CreateSupplierInput, UpdateSupplierInput, SupplierFilters } from '../model/types';
+// ИСПРАВЛЕН ПУТЬ: выход на два уровня вверх и переход в entities
+import { Supplier, CreateSupplierInput, UpdateSupplierInput, SupplierFilters } from '../../../entities/supplier/model/supplier';
 
 const MOCK_SUPPLIERS: Supplier[] = [
   {
@@ -24,13 +25,9 @@ const MOCK_SUPPLIERS: Supplier[] = [
 export const supplierApi = {
   getList: async (filters?: SupplierFilters): Promise<Supplier[]> => {
     await new Promise((resolve) => setTimeout(resolve, 600));
-    
     let filteredData = [...MOCK_SUPPLIERS];
-
     if (filters?.name) {
-      filteredData = filteredData.filter(s => 
-        s.name.toLowerCase().includes(filters.name!.toLowerCase())
-      );
+      filteredData = filteredData.filter(s => s.name.toLowerCase().includes(filters.name!.toLowerCase()));
     }
     if (filters?.type) {
       filteredData = filteredData.filter(s => s.type === filters.type);
@@ -38,7 +35,6 @@ export const supplierApi = {
     if (typeof filters?.is_active === 'boolean') {
       filteredData = filteredData.filter(s => s.is_active === filters.is_active);
     }
-
     return filteredData;
   },
 

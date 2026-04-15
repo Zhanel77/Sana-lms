@@ -1,16 +1,16 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Title, Table, Container, Button, Group, Card, Badge, Loader, Center, Text, Checkbox } from '@mantine/core';
 import { IconTrash, IconPlus } from '@tabler/icons-react';
-import { supplierApi } from '@/entities/supplier/api/supplier.api';
-import { Supplier, supplierTypeLabels } from '@/entities/supplier/model/types';
 
-export default function SuppliersPage() {
+// ИСПРАВЛЕНЫ ПУТИ СОГЛАСНО ТВОИМ НАЗВАНИЯМ ПАПОК
+import { supplierApi } from '@/infrastructure/api/suppliers/suppliers.api';
+import { Supplier, supplierTypeLabels } from '@/entities/supplier/model/supplier';
+
+export function SupplierListWidget() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
-  
-  // Состояние для выбранных чекбоксов
   const [selection, setSelection] = useState<string[]>([]);
 
   useEffect(() => {
@@ -27,7 +27,6 @@ export default function SuppliersPage() {
     loadData();
   }, []);
 
-  // Определяем, активна ли кнопка удаления
   const isAnySelected = selection.length > 0;
 
   const toggleRow = (id: string) =>
@@ -45,7 +44,6 @@ export default function SuppliersPage() {
 
   return (
     <Container size="xl" py="md">
-      {/* Шапка */}
       <Group justify="space-between" align="flex-start" mb="xl">
         <div>
           <Title order={1} fw={700} lts={-0.5}>Поставщики услуг</Title>
@@ -54,11 +52,10 @@ export default function SuppliersPage() {
           </Text>
         </div>
         <Group gap="xs">
-          {/* Динамическая кнопка удаления */}
           <Button 
             variant={isAnySelected ? "filled" : "light"} 
             color="red" 
-            disabled={!isAnySelected} // Можно оставить disabled или просто менять вид
+            disabled={!isAnySelected}
             leftSection={<IconTrash size={18} />}
           >
             Удалить
@@ -73,12 +70,10 @@ export default function SuppliersPage() {
         </Group>
       </Group>
 
-      {/* Заглушка фильтров */}
       <Card withBorder p="xs" radius="md" mb="md">
         <Text size="xs" c="dimmed" ta="center">Блок фильтров (в разработке)</Text>
       </Card>
 
-      {/* Таблица */}
       <Card withBorder shadow="xs" radius="lg" p={0}>
         <Table verticalSpacing="md" horizontalSpacing="lg" highlightOnHover withRowBorders layout="fixed">
           <Table.Thead>
@@ -90,13 +85,11 @@ export default function SuppliersPage() {
                   onChange={toggleAll} 
                 />
               </Table.Th>
-
               <Table.Th c="dimmed" fw={600} w="33%">Название</Table.Th>
-
               <Table.Th w={88} c="dimmed" fw={600}>Тип</Table.Th>
               <Table.Th w={220} c="dimmed" fw={600}>БИН/ИИН</Table.Th>
               <Table.Th w={110} c="dimmed" fw={600}>Процент МС</Table.Th>
-              <Table.Th w={120} c="dimmed" fw={600}>Статус</Table.Th>
+              <Table.Th w={130} c="dimmed" fw={600}>Статус</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
