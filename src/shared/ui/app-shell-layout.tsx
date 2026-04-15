@@ -9,12 +9,19 @@ import { type ReactNode, useState } from "react";
 import { getFederatedLogoutUrl } from "@/shared/auth/actions";
 import { appConfig } from "@/shared/config/app-config";
 import { useTranslation } from "@/shared/i18n/hooks/use-translation";
+import { ACCESS_POLICY } from "@/shared/lib/access-policy";
+import { hasAnyRole } from "@/shared/lib/rbac";
 
 import { LocaleSwitcher } from "./locale-switcher";
 import { signOut, useSession } from "next-auth/react";
 
 const navItems = [
-  { href: "/organizations", icon: IconBuilding, labelKey: "admin.organizations" },
+  {
+    allowedRoles: ACCESS_POLICY.navigation.organizations,
+    href: "/organizations",
+    icon: IconBuilding,
+    labelKey: "admin.organizations",
+  },
 ] as const;
 
 type AppShellLayoutProps = {
@@ -26,6 +33,10 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
   const { t } = useTranslation("navigation");
   const [mobileOpened, setMobileOpened] = useState(false);
   const { data: session } = useSession();
+  const roles = session?.roles ?? [];
+  const visibleNavItems = navItems.filter((item) =>
+    hasAnyRole(roles, item.allowedRoles),
+  );
 
   const userInitials =
     session?.user?.name
@@ -97,7 +108,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
 
       <AppShell.Navbar p="md">
         <Stack gap={4}>
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
