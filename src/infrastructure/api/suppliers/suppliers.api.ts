@@ -1,7 +1,6 @@
-// ИСПРАВЛЕН ПУТЬ: выход на два уровня вверх и переход в entities
 import { Supplier, CreateSupplierInput, UpdateSupplierInput, SupplierFilters } from '../../../entities/supplier/model/supplier';
 
-const MOCK_SUPPLIERS: Supplier[] = [
+let MOCK_SUPPLIERS: Supplier[] = [
   {
     id: '550e8400-e29b-41d4-a716-446655440000',
     client_id: '660f8400-e29b-41d4-a716-446655441111',
@@ -26,6 +25,7 @@ export const supplierApi = {
   getList: async (filters?: SupplierFilters): Promise<Supplier[]> => {
     await new Promise((resolve) => setTimeout(resolve, 600));
     let filteredData = [...MOCK_SUPPLIERS];
+    
     if (filters?.name) {
       filteredData = filteredData.filter(s => s.name.toLowerCase().includes(filters.name!.toLowerCase()));
     }
@@ -39,21 +39,32 @@ export const supplierApi = {
   },
 
   create: async (data: CreateSupplierInput): Promise<Supplier> => {
-    return {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    
+    const newSupplier: Supplier = {
       ...data,
       id: crypto.randomUUID(),
       client_id: '660f8400-e29b-41d4-a716-446655441111',
-      is_active: true,
+      is_active: data.is_active ?? true,
       bin_or_iin: data.bin_or_iin ?? null,
-      local_content_pct: data.local_content_pct ?? null,
+      local_content_pct: data.local_content_pct ?? 0,
     };
+
+    MOCK_SUPPLIERS = [newSupplier, ...MOCK_SUPPLIERS];
+    return newSupplier;
   },
 
   update: async (id: string, data: UpdateSupplierInput): Promise<void> => {
-    console.log(`Patching /suppliers/${id}`, data);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    
+    MOCK_SUPPLIERS = MOCK_SUPPLIERS.map(s => 
+      s.id === id ? { ...s, ...data } : s
+    );
   },
 
   delete: async (id: string): Promise<void> => {
-    console.log(`Deleting /suppliers/${id}`);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    
+    MOCK_SUPPLIERS = MOCK_SUPPLIERS.filter(s => s.id !== id);
   }
 };

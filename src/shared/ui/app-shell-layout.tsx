@@ -1,7 +1,7 @@
 "use client";
 
 import { ActionIcon, AppShell, Avatar, Burger, Group, NavLink, Stack, Text, ThemeIcon } from "@mantine/core";
-import { IconBuilding, IconLogout } from "@tabler/icons-react";
+import { IconBuilding, IconLogout, IconTruck } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
@@ -21,6 +21,12 @@ const navItems = [
     href: "/organizations",
     icon: IconBuilding,
     labelKey: "admin.organizations",
+  },
+  {
+    allowedRoles: ACCESS_POLICY.navigation.suppliers,
+    href: "/suppliers",
+    icon: IconTruck,
+    labelKey: "admin.providers",
   },
 ] as const;
 

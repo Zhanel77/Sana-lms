@@ -12,12 +12,15 @@ type AccessPolicy = {
 export const ACCESS_POLICY = {
   actions: {
     organizationsManage: ["SA", "ADM"],
+    suppliersManage: ["SA", "ADM"],
   },
   navigation: {
     organizations: ["SA", "ADM", "HR"],
+    suppliers: ["SA", "ADM"],
   },
   pages: {
     organizations: ["SA", "ADM", "HR"],
+    suppliers: ["SA", "ADM"],
   },
 } as const satisfies AccessPolicy;
 
