@@ -2,6 +2,7 @@
 
 import { Button, Group, Modal, Stack, Text, ThemeIcon } from "@mantine/core";
 import { IconAlertCircle } from "@tabler/icons-react";
+import { semanticColors } from "@/shared/theme/tokens";
 
 type DeleteEmployeeModalProps = {
   count: number;
@@ -33,17 +34,10 @@ export function DeleteEmployeeModal({
       }}
     >
       <Stack align="center" gap="md">
-        {/* Иконка предупреждения */}
-        <ThemeIcon
-          size={56}
-          radius="xl"
-          style={{ background: "#FFE3E3" }}
-          variant="filled"
-        >
-          <IconAlertCircle size={28} color="#FA5252" />
+        <ThemeIcon size={56} radius="xl" color="error" variant="light">
+          <IconAlertCircle size={28} />
         </ThemeIcon>
 
-        {/* Заголовок */}
         <Text
           style={{
             fontSize: 20,
@@ -57,11 +51,10 @@ export function DeleteEmployeeModal({
           {count === 1 ? "сотрудника" : `${count} сотрудников`}?
         </Text>
 
-        {/* Описание */}
         <Text
           style={{
             fontSize: 14,
-            color: "#64748B",
+            color: semanticColors.textMuted,
             textAlign: "center",
             lineHeight: 1.6,
           }}
@@ -70,7 +63,6 @@ export function DeleteEmployeeModal({
           вместо удаления.
         </Text>
 
-        {/* Кнопки */}
         <Group w="100%" justify="space-between" mt="sm">
           <Button
             onClick={onClose}
@@ -89,8 +81,8 @@ export function DeleteEmployeeModal({
           <Button
             loading={loading}
             onClick={onConfirm}
+            color="error"
             style={{
-              background: "#FA5252",
               borderRadius: 8,
               fontWeight: 600,
               fontSize: 15,

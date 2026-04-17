@@ -15,6 +15,7 @@ import React, { useEffect, useState } from "react";
 
 import type { CreateEmployeeInput, Employee } from "@/entities/employee/model/employee";
 import { MOCK_DZO_LIST } from "@/shared/lib/mock/dzo.mock";
+import { semanticColors } from "@/shared/theme/tokens";
 
 type EmployeeFormModalProps = {
   initialValue?: Employee;
@@ -97,9 +98,7 @@ export function EmployeeFormModal({
       dzoId: (v) => (!v ? "Выберите ДЗО" : null),
       department: (v) => (!v?.trim() ? "Введите должность" : null),
       birthDate: (v) => {
-        // Если пользователь ничего не вводил — поле необязательное
         if (!displayDateRef.current) return null;
-        // Если что-то ввёл но дата невалидна (birthDate пустой)
         if (displayDateRef.current.length > 0 && !v)
           return "Введите корректную дату (ДД.ММ.ГГГГ)";
         return null;
@@ -118,8 +117,10 @@ export function EmployeeFormModal({
       if (bd) {
         const [y, m, d] = bd.split("-");
         setDisplayDate(`${d}.${m}.${y}`);
+        displayDateRef.current = `${d}.${m}.${y}`;
       } else {
         setDisplayDate("");
+        displayDateRef.current = "";
       }
       form.setValues({
         dzoId: initialValue.dzoId,
@@ -156,10 +157,13 @@ export function EmployeeFormModal({
       opened={opened}
       size="md"
       title={mode === "create" ? "Добавить сотрудника" : "Редактировать сотрудника"}
-      overlayProps={{ color: "#DEE1FF", backgroundOpacity: 0.55, blur: 3 }}
+      overlayProps={{
+        color: semanticColors.primaryMuted,
+        backgroundOpacity: 0.55,
+        blur: 3,
+      }}
       styles={{
         title: { fontWeight: 700, fontSize: 17, color: "#1A1A1A" },
-        overlay: { backgroundColor: "rgba(222, 225, 255, 0.55)" },
         content: { borderRadius: 20 },
         header: { paddingTop: 16, paddingBottom: 8, paddingLeft: 20, paddingRight: 20 },
         body: { paddingTop: 0, paddingBottom: 16, paddingLeft: 20, paddingRight: 20 },
@@ -252,7 +256,6 @@ export function EmployeeFormModal({
                   const year = parseInt(yyyy, 10);
                   const currentYear = new Date().getFullYear();
 
-                  // Сначала проверяем диапазоны
                   const inRange =
                     month >= 1 &&
                     month <= 12 &&
@@ -261,7 +264,6 @@ export function EmployeeFormModal({
                     year >= 1900 &&
                     year <= currentYear;
 
-                  // Затем проверяем что дата реально существует (ловит 31.02, 29.02 в невисокосный год и т.д.)
                   const date = new Date(year, month - 1, day);
                   const isRealDate =
                     date.getFullYear() === year &&
@@ -280,7 +282,7 @@ export function EmployeeFormModal({
               style={{
                 width: "100%",
                 padding: "7px 12px",
-                border: `1.5px solid ${form.errors.birthDate ? "#FA5252" : "#94A3B8"}`,
+                border: `1.5px solid ${form.errors.birthDate ? semanticColors.error : "#94A3B8"}`,
                 borderRadius: 10,
                 fontSize: 14,
                 color: "#1A1A1A",
@@ -292,7 +294,7 @@ export function EmployeeFormModal({
               }}
             />
             {form.errors.birthDate && (
-              <Text style={{ fontSize: 12, color: "#FA5252", marginTop: 4 }}>
+              <Text style={{ fontSize: 12, color: semanticColors.error, marginTop: 4 }}>
                 {form.errors.birthDate}
               </Text>
             )}
@@ -302,7 +304,7 @@ export function EmployeeFormModal({
             justify="space-between"
             align="center"
             style={{
-              background: "#EEF0FF",
+              background: semanticColors.primaryMuted,
               borderRadius: 10,
               padding: "10px 14px",
             }}
@@ -313,7 +315,7 @@ export function EmployeeFormModal({
             <Switch
               checked={form.values.isActive}
               onChange={(e) => form.setFieldValue("isActive", e.currentTarget.checked)}
-              color="teal"
+              color="success"
               size="md"
             />
           </Group>
@@ -331,7 +333,7 @@ export function EmployeeFormModal({
               loading={loading}
               type="submit"
               style={{
-                background: "#364FC7",
+                background: semanticColors.primary,
                 borderRadius: 10,
                 fontWeight: 600,
                 fontSize: 15,

@@ -18,6 +18,7 @@ import {
   TableTr,
   Text,
   TextInput,
+  useMantineTheme,
 } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
@@ -39,15 +40,12 @@ import { MOCK_DZO_LIST } from "@/shared/lib/mock/dzo.mock";
 import { PageHeader } from "@/shared/ui/page-header";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
+import { semanticColors } from "@/shared/theme/tokens";
 
-const HEADER_COLOR = "#475569";
-const ACTIVE_COLOR = "#40C057";
-const INACTIVE_COLOR = "#FA5252";
-
-// Общий borderRadius для кнопок
-const BTN_RADIUS = 8;
+const HEADER_COLOR = semanticColors.textMuted;
 
 function StatusBadge({ isActive }: { isActive: boolean }) {
+  const color = isActive ? semanticColors.success : semanticColors.error;
   return (
     <Group
       gap={6}
@@ -55,7 +53,7 @@ function StatusBadge({ isActive }: { isActive: boolean }) {
       style={{
         display: "inline-flex",
         alignItems: "center",
-        border: `1px solid ${isActive ? ACTIVE_COLOR : INACTIVE_COLOR}`,
+        border: `1px solid ${color}`,
         borderRadius: 20,
         padding: "3px 10px",
         background: "#fff",
@@ -66,7 +64,7 @@ function StatusBadge({ isActive }: { isActive: boolean }) {
           width: 7,
           height: 7,
           borderRadius: "50%",
-          background: isActive ? ACTIVE_COLOR : INACTIVE_COLOR,
+          background: color,
           flexShrink: 0,
         }}
       />
@@ -74,7 +72,7 @@ function StatusBadge({ isActive }: { isActive: boolean }) {
         style={{
           fontSize: rem(11),
           fontWeight: 600,
-          color: isActive ? ACTIVE_COLOR : INACTIVE_COLOR,
+          color: semanticColors.textBlack,
           letterSpacing: "0.03em",
           whiteSpace: "nowrap",
         }}
@@ -100,10 +98,7 @@ export function EmployeesPageWidget() {
   const [debouncedSearch] = useDebouncedValue(search, 400);
   const searchParam = debouncedSearch.length >= 3 ? debouncedSearch : undefined;
 
-  const employeesQuery = useEmployees({
-    search: searchParam,
-    dzoId: dzoId ?? undefined,
-  });
+  const employeesQuery = useEmployees({ search: searchParam, dzoId: dzoId ?? undefined });
   const createMutation = useCreateEmployee();
   const deleteMutation = useDeleteEmployees();
 
@@ -119,20 +114,21 @@ export function EmployeesPageWidget() {
   }, {});
 
   const showSearchHint = search.length > 0 && search.length < 3;
+  const hasSelection = selectedIds.size > 0;
 
   async function handleCreate(values: CreateEmployeeInput) {
     try {
       await createMutation.mutateAsync(values);
       setCreateOpened(false);
       notifications.show({
-        color: "green",
+        color: "success",
         message: "Сотрудник успешно добавлен.",
         title: "Добавлен",
       });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       notifications.show({
-        color: "red",
+        color: "error",
         message:
           msg === "EMAIL_ALREADY_EXISTS"
             ? "Email уже используется."
@@ -147,7 +143,7 @@ export function EmployeesPageWidget() {
     setSelectedIds(new Set());
     setDeleteOpened(false);
     notifications.show({
-      color: "green",
+      color: "success",
       message: "Сотрудники удалены.",
       title: "Удалено",
     });
@@ -164,9 +160,6 @@ export function EmployeesPageWidget() {
     { label: "Не активен", value: "inactive" },
   ];
 
-  const hasSelection = selectedIds.size > 0;
-
-  // Стили для Select фильтров
   const filterSelectStyles = {
     input: {
       height: 36,
@@ -183,7 +176,6 @@ export function EmployeesPageWidget() {
       {/* Header */}
       <Group justify="space-between" align="flex-start" mb={rem(4)}>
         <Box>
-          {/* Увеличенный заголовок */}
           <Text
             style={{
               fontSize: rem(26),
@@ -194,37 +186,34 @@ export function EmployeesPageWidget() {
           >
             Сотрудники
           </Text>
-          <Text style={{ fontSize: rem(14), color: "#64748B", marginTop: 4 }}>
+          <Text
+            style={{ fontSize: rem(14), color: semanticColors.textMuted, marginTop: 4 }}
+          >
             Управление сотрудниками клиента и их организационной принадлежностью.
           </Text>
         </Box>
-
-        {/* Кнопки справа */}
         <Group gap="sm" align="center" mt={rem(4)}>
-          {/* Удалить */}
           <Button
             onClick={() => hasSelection && setDeleteOpened(true)}
             style={{
-              background: hasSelection ? "#FA5252" : "#FFF5F5",
+              background: hasSelection ? semanticColors.error : "#FFF5F5",
               border: "none",
-              color: hasSelection ? "#FFFFFF" : "#FA5252",
+              color: hasSelection ? "#fff" : semanticColors.error,
               fontWeight: 600,
               cursor: hasSelection ? "pointer" : "default",
-              borderRadius: BTN_RADIUS,
+              borderRadius: 8,
               height: 38,
             }}
           >
             Удалить
           </Button>
-
-          {/* Добавить с дропдауном */}
           <Menu position="bottom-end" shadow="sm">
             <Menu.Target>
               <Button
                 rightSection={<IconChevronDown size={16} />}
                 style={{
-                  background: "#364FC7",
-                  borderRadius: BTN_RADIUS,
+                  background: semanticColors.primary,
+                  borderRadius: 8,
                   height: 38,
                   fontWeight: 600,
                 }}
@@ -273,7 +262,9 @@ export function EmployeesPageWidget() {
               }}
             />
             {showSearchHint && (
-              <Text style={{ fontSize: rem(12), color: "#FA5252", marginTop: 4 }}>
+              <Text
+                style={{ fontSize: rem(12), color: semanticColors.error, marginTop: 4 }}
+              >
                 Введите не менее 3 символов
               </Text>
             )}
@@ -332,18 +323,13 @@ export function EmployeesPageWidget() {
                     overflow: "hidden",
                   }}
                 >
-                  {/* DZO header с кнопкой Добавить */}
                   <Group
                     justify="space-between"
                     align="center"
                     style={{ padding: "16px 20px 12px" }}
                   >
                     <Text
-                      style={{
-                        fontSize: rem(15),
-                        fontWeight: 600,
-                        color: "#1A1A1A",
-                      }}
+                      style={{ fontSize: rem(15), fontWeight: 600, color: "#1A1A1A" }}
                     >
                       {dzoName}
                     </Text>
@@ -351,8 +337,8 @@ export function EmployeesPageWidget() {
                       onClick={() => setCreateOpened(true)}
                       size="xs"
                       style={{
-                        background: "#364FC7",
-                        borderRadius: BTN_RADIUS,
+                        background: semanticColors.primary,
+                        borderRadius: 8,
                         fontWeight: 600,
                         fontSize: rem(13),
                         height: 32,
@@ -374,11 +360,9 @@ export function EmployeesPageWidget() {
                             onChange={() => {
                               setSelectedIds((prev) => {
                                 const next = new Set(prev);
-                                if (allSelected) {
+                                if (allSelected)
                                   dzoEmployees.forEach((e) => next.delete(e.id));
-                                } else {
-                                  dzoEmployees.forEach((e) => next.add(e.id));
-                                }
+                                else dzoEmployees.forEach((e) => next.add(e.id));
                                 return next;
                               });
                             }}
@@ -427,10 +411,10 @@ export function EmployeesPageWidget() {
                                   cursor: "pointer",
                                   borderRadius: 4,
                                   backgroundColor: selectedIds.has(emp.id)
-                                    ? "#364FC7"
+                                    ? semanticColors.primary
                                     : undefined,
                                   borderColor: selectedIds.has(emp.id)
-                                    ? "#364FC7"
+                                    ? semanticColors.primary
                                     : undefined,
                                 },
                               }}
@@ -465,7 +449,6 @@ export function EmployeesPageWidget() {
         </Stack>
       )}
 
-      {/* Modals */}
       <EmployeeFormModal
         loading={createMutation.isPending}
         mode="create"
@@ -473,12 +456,10 @@ export function EmployeesPageWidget() {
         onSubmit={handleCreate}
         opened={createOpened}
       />
-
       <UploadEmployeesModal
         onClose={() => setUploadOpened(false)}
         opened={uploadOpened}
       />
-
       <DeleteEmployeeModal
         count={selectedIds.size}
         loading={deleteMutation.isPending}

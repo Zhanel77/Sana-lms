@@ -35,6 +35,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
+import { semanticColors } from "@/shared/theme/tokens";
 
 import { ACCESS_POLICY } from "@/shared/lib/access-policy";
 import { hasAnyRole, getPrimaryRole } from "@/shared/lib/rbac";
@@ -196,10 +197,10 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
   const navLinkStyles = (active: boolean) => ({
     root: {
       borderRadius: rem(8),
-      backgroundColor: active ? "#EDF2FF" : "transparent",
+      backgroundColor: active ? semanticColors.primaryActive : "transparent",
     },
     label: {
-      color: active ? "#364FC7" : "#1A1A1A",
+      color: active ? semanticColors.primary : "#1A1A1A",
       fontSize: rem(14),
       fontWeight: active ? 500 : 400,
     },
@@ -215,11 +216,11 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
     const active = isActive(item.href);
     const shared = {
       active,
-      color: "indigo" as const,
+      color: "primary" as const,
       key: item.href,
       label: item.label,
       leftSection: (
-        <ThemeIcon color={active ? "indigo" : "gray"} size={28} variant="transparent">
+        <ThemeIcon color={active ? "primary" : "gray"} size={28} variant="transparent">
           <Icon size={18} />
         </ThemeIcon>
       ),
@@ -266,7 +267,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
             />
             <Text
               style={{
-                color: "#364FC7",
+                color: semanticColors.primary,
                 fontFamily: "var(--font-roboto), sans-serif",
                 fontSize: rem(20),
                 fontWeight: 700,
@@ -278,15 +279,6 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
 
           <Group gap="sm">
             <LocaleSwitcher />
-            <ActionIcon
-              color="gray"
-              onClick={handleLogout}
-              size="lg"
-              title="Выйти"
-              variant="subtle"
-            >
-              <IconLogout size={20} />
-            </ActionIcon>
             {session?.user && (
               <Group gap="sm" visibleFrom="xs">
                 <Avatar color="primary" radius="xl" size="sm">
@@ -313,7 +305,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
       <AppShell.Navbar
         style={{
           background: "#F8FAFC",
-          borderRight: "1px solid #DEE1FF",
+          borderRight: `1px solid ${semanticColors.primaryMuted}`,
           display: "flex",
           flexDirection: "column",
           padding: `${rem(16)} ${rem(12)}`,
@@ -326,14 +318,14 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
 
         {/* Нижняя секция */}
         <Stack gap={2} mt="md">
-          <Divider color="#DEE1FF" mb={rem(8)} />
+          <Divider color={semanticColors.primaryMuted} mb={rem(8)} />
           {visibleBottomItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (
               <NavLink
                 active={active}
-                color="indigo"
+                color="primary"
                 component="button"
                 key={item.href}
                 label={item.label}
@@ -353,13 +345,13 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
           })}
 
           {/* Профиль */}
-          <Divider color="#DEE1FF" mt={rem(8)} mb={rem(8)} />
+          <Divider color={semanticColors.primaryMuted} mt={rem(8)} mb={rem(8)} />
           <UnstyledButton
             style={{ padding: `${rem(8)} ${rem(8)}`, borderRadius: rem(8) }}
           >
             <Group justify="space-between" wrap="nowrap">
               <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
-                <Avatar color="indigo" radius="xl" size="md" style={{ flexShrink: 0 }}>
+                <Avatar color="primary" radius="xl" size="md" style={{ flexShrink: 0 }}>
                   {userInitials}
                 </Avatar>
                 <Box style={{ minWidth: 0 }}>
@@ -384,7 +376,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
         </Stack>
       </AppShell.Navbar>
 
-      <AppShell.Main style={{ background: "#fff" }}>{children}</AppShell.Main>
+      <AppShell.Main style={{ background: "#F8FAFC" }}>{children}</AppShell.Main>
     </AppShell>
   );
 }
