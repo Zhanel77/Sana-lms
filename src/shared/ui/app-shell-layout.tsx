@@ -86,7 +86,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
 
             {session?.user && (
               <Group gap="sm" visibleFrom="xs">
-                <Avatar color="brand" radius="xl" size="sm">
+                <Avatar color="primary" radius="xl" size="sm">
                   {userInitials}
                 </Avatar>
                 <Text fw={500} size="sm">
@@ -121,7 +121,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
                 label={t(item.labelKey)}
                 leftSection={
                   <ThemeIcon
-                    color={active ? "brand" : "gray"}
+                    color={active ? "primary" : "gray"}
                     radius="md"
                     size={36}
                     variant={active ? "light" : "transparent"}
