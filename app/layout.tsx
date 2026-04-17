@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head>
         <ColorSchemeScript defaultColorScheme="light" />
       </head>
-      <body>
+      <body style={{ fontFamily: "var(--font-roboto), sans-serif" }}>
         <AppProviders initialDictionary={dictionary} initialLocale={locale}>
           {children}
         </AppProviders>

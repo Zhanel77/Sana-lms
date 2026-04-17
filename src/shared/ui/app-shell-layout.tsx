@@ -248,7 +248,8 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
       <AppShell.Header
         style={{
           background: "#fff",
-          borderBottom: "1px solid #DEE1FF",
+          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.08)",
+          zIndex: 102,
           display: "flex",
           alignItems: "center",
           paddingLeft: rem(24),

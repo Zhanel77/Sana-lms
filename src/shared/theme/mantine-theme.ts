@@ -55,7 +55,7 @@ export const mantineTheme = createTheme({
   components: {
     Button: Button.extend({
       defaultProps: {
-        radius: "md",
+        radius: "sm",
         size: "md",
       },
     }),
