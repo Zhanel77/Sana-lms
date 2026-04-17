@@ -2,7 +2,19 @@
 
 import { Text, Title, Group, Stack, Modal, Button } from "@mantine/core";
 
-export function DeleteSupplierModal({ opened, onClose, onConfirm, count = 1 }: any) {
+interface DeleteSupplierModalProps {
+  opened: boolean;
+  onClose: () => void;
+  onConfirm: () => Promise<void>;
+  count?: number;
+}
+
+export function DeleteSupplierModal({ 
+  opened, 
+  onClose, 
+  onConfirm, 
+  count = 1 
+}: DeleteSupplierModalProps) {
   const isPlural = count > 1;
   
   return (
@@ -14,6 +26,10 @@ export function DeleteSupplierModal({ opened, onClose, onConfirm, count = 1 }: a
       radius="sm" 
       size="md"
       padding="xl"
+      overlayProps={{
+        backgroundOpacity: 0.55,
+        blur: 4,
+      }}
     >
       <Stack align="center" gap="lg">
         <div style={{ 
@@ -30,7 +46,7 @@ export function DeleteSupplierModal({ opened, onClose, onConfirm, count = 1 }: a
         
         <Title order={2} fz={24} fw={700} ta="center">
           {isPlural 
-            ? `Вы уверены, что хотите удалить ${count} поставщика услуг?`
+            ? `Вы уверены, что хотите удалить выбранных поставщиков услуг?`
             : 'Вы уверены, что хотите удалить поставщика услуг?'
           }
         </Title>

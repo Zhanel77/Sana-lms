@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react"; // Добавили useEffect
+import { useEffect } from "react";
 import { Stack, NumberInput, Group, Switch, Text, Title, Button } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { IconTrash } from "@tabler/icons-react";
@@ -8,15 +8,33 @@ import { AppButton } from "@/shared/ui/app-button";
 import { AppInput } from "@/shared/ui/app-input";
 import { AppModal } from "@/shared/ui/app-modal";
 import { AppSelect } from "@/shared/ui/app-select";
-import { CreateSupplierInput } from "@/entities/supplier/model/supplier";
+import type { CreateSupplierInput, Supplier } from "@/entities/supplier/model/supplier";
 
-export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmit, onDelete }: any) {
+interface SupplierFormModalProps {
+  mode: "create" | "edit";
+  initialValue?: Supplier;
+  opened: boolean;
+  onClose: () => void;
+  onSubmit: (values: CreateSupplierInput) => Promise<void>;
+  onDelete?: () => void;
+}
+
+export function SupplierFormModal({ 
+  mode, 
+  initialValue, 
+  opened, 
+  onClose, 
+  onSubmit, 
+  onDelete 
+}: SupplierFormModalProps) {
   const form = useForm({
     initialValues: {
       name: initialValue?.name ?? "",
       type: initialValue?.type ?? "LEGAL",
       bin_or_iin: initialValue?.bin_or_iin ?? "",
       local_content_pct: initialValue?.local_content_pct ?? 0,
+      budget_used: initialValue?.budget_used ?? 0,
+      budget_total: initialValue?.budget_total ?? 0,
       is_active: initialValue?.is_active ?? true,
     },
     validate: {
@@ -25,6 +43,12 @@ export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmi
         if (!v) return null;
         if (v.length !== 12) return "Должно быть ровно 12 цифр";
         if (!/^\d+$/.test(v)) return "Только цифры";
+        return null;
+      },
+      local_content_pct: (value) => {
+        if (value == null) return null;
+        if (value < 0) return "Значение не может быть меньше 0";
+        if (value > 100) return "Процент МС не может быть больше 100";
         return null;
       },
     }
@@ -38,6 +62,8 @@ export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmi
           type: initialValue.type,
           bin_or_iin: initialValue.bin_or_iin || "",
           local_content_pct: initialValue.local_content_pct || 0,
+          budget_used: initialValue.budget_used || 0,
+          budget_total: initialValue.budget_total || 0,
           is_active: initialValue.is_active,
         });
       } else {
@@ -92,7 +118,27 @@ export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmi
             placeholder="0.00"
             hideControls
             decimalScale={2}
+            min={0}
+            max={100}
             {...form.getInputProps("local_content_pct")} 
+            radius="sm"
+          />
+
+          <NumberInput
+            label="Усвоенный бюджет"
+            placeholder="0"
+            hideControls
+            min={0}
+            {...form.getInputProps("budget_used")}
+            radius="sm"
+          />
+
+          <NumberInput
+            label="Общий бюджет"
+            placeholder="0"
+            hideControls
+            min={0}
+            {...form.getInputProps("budget_total")}
             radius="sm"
           />
 

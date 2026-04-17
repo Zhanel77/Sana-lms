@@ -1,29 +1,46 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { 
   Title, Table, Container, Button, Group, Badge, Loader, 
-  Center, Text, Checkbox, Stack, Paper, TextInput, Select 
+  Center, Text, Checkbox, Stack, Paper, TextInput, Select, Box, Menu, MenuTarget, MenuDropdown, MenuItem 
 } from '@mantine/core';
-import { IconTrash, IconPlus, IconSearch, IconPointFilled } from '@tabler/icons-react';
+import { IconTrash, IconPlus, IconSearch, IconPointFilled, IconUser, IconFile, IconChevronDown } from '@tabler/icons-react';
 import { useSession } from "next-auth/react";
 import { notifications } from "@mantine/notifications";
 
-import { supplierApi } from '@/infrastructure/api/suppliers/suppliers.api';
-import { Supplier, supplierTypeLabels, CreateSupplierInput, SupplierFilters } from '@/entities/supplier/model/supplier';
+import type { Supplier, CreateSupplierInput, UpdateSupplierInput, SupplierFilters } from '@/entities/supplier/model/supplier';
+import { supplierTypeLabels } from '@/entities/supplier/model/supplier';
 import { SupplierFormModal } from '@/features/suppliers/ui/supplier-form-modal';
 import { DeleteSupplierModal } from '@/features/suppliers/ui/delete-supplier-modal';
+import {
+  useSuppliers,
+  useCreateSupplier,
+  useUpdateSupplier,
+  useDeleteSuppliers,
+} from '@/features/suppliers/model/use-suppliers';
 import { ACCESS_POLICY } from '@/shared/lib/access-policy';
 import { hasAnyRole } from '@/shared/lib/rbac';
 import { ErrorState } from '@/shared/ui/error-state';
 
+function formatCurrency(value: number): string {
+  return value.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getBudgetIndicatorColor(used: number, total: number): string {
+  if (total === 0) return 'var(--mantine-color-gray-filled)';
+  const ratio = used / total;
+  if (ratio <= 1/3) return 'var(--mantine-color-green-filled)';
+  if (ratio <= 2/3) return 'var(--mantine-color-orange-filled)';
+  return 'var(--mantine-color-red-filled)';
+}
+
 export function SupplierListWidget() {
   const { data: session, status } = useSession();
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selection, setSelection] = useState<string[]>([]);
-  const roles = session?.roles ?? [];
-  const canViewSuppliers = hasAnyRole(roles, ACCESS_POLICY.pages.suppliers);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [createOpened, setCreateOpened] = useState(false);
+  const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   
   const [filters, setFilters] = useState<SupplierFilters>({
     name: '',
@@ -31,25 +48,15 @@ export function SupplierListWidget() {
     is_active: undefined,
   });
 
-  const [createOpened, setCreateOpened] = useState(false);
-  const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const roles = session?.roles ?? [];
+  const canViewSuppliers = hasAnyRole(roles, ACCESS_POLICY.pages.suppliers);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await supplierApi.getList(filters);
-      setSuppliers(data);
-    } catch (error) {
-      notifications.show({ color: 'red', title: 'Ошибка', message: 'Не удалось загрузить данные' });
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
+  const suppliersQuery = useSuppliers(filters);
+  const createMutation = useCreateSupplier();
+  const updateMutation = useUpdateSupplier();
+  const deleteMutation = useDeleteSuppliers();
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const suppliers = suppliersQuery.data ?? [];
 
   const toggleRow = (id: string) =>
     setSelection((current) =>
@@ -59,12 +66,45 @@ export function SupplierListWidget() {
   const toggleAll = () =>
     setSelection((current) => (current.length === suppliers.length ? [] : suppliers.map((item) => item.id)));
 
+  const handleCreate = async (values: CreateSupplierInput) => {
+    try {
+      await createMutation.mutateAsync(values);
+      setCreateOpened(false);
+      notifications.show({ color: 'green', title: 'Успешно', message: 'Поставщик создан' });
+    } catch {
+      notifications.show({ color: 'red', title: 'Ошибка', message: 'Не удалось создать поставщика' });
+    }
+  };
+
+  const handleUpdate = async (values: CreateSupplierInput) => {
+    if (!editingSupplier) return;
+    try {
+      await updateMutation.mutateAsync({
+        id: editingSupplier.id,
+        input: values as UpdateSupplierInput,
+      });
+      setEditingSupplier(null);
+      notifications.show({ color: 'green', title: 'Успешно', message: 'Поставщик обновлён' });
+    } catch {
+      notifications.show({ color: 'red', title: 'Ошибка', message: 'Не удалось обновить поставщика' });
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    try {
+      await deleteMutation.mutateAsync(selection);
+      setSelection([]);
+      setShowDeleteConfirm(false);
+      notifications.show({ color: 'green', title: 'Успешно', message: 'Поставщик(и) удалены' });
+    } catch {
+      notifications.show({ color: 'red', title: 'Ошибка', message: 'Не удалось удалить поставщика(ов)' });
+    }
+  };
+
   if (status === "loading") {
     return (
       <Container size="xl" py="md">
-        <Center py="xl">
-          <Loader />
-        </Center>
+        <Center py="xl"><Loader /></Center>
       </Container>
     );
   }
@@ -91,56 +131,76 @@ export function SupplierListWidget() {
           
           <Group gap="xs">
             <Button 
-              variant="light" 
-              color="red" 
-              radius="sm"
+              variant="light" color="red" radius="sm"
               disabled={selection.length === 0}
               leftSection={<IconTrash size={18} />}
               onClick={() => setShowDeleteConfirm(true)}
             >
               Удалить
             </Button>
-            <Button 
-              variant="filled" 
-              color="indigo" 
-              radius="sm"
-              leftSection={<IconPlus size={18} />}
-              onClick={() => setCreateOpened(true)}
-            >
-              Добавить
-            </Button>
+            <Menu shadow="md" width={200}>
+              <MenuTarget>
+                <Button 
+                  variant="filled" 
+                  color="indigo" 
+                  radius="sm"
+                  rightSection={<IconChevronDown size={16} />}
+                >
+                  Добавить
+                </Button>
+              </MenuTarget>
+
+              <MenuDropdown>
+                <MenuItem
+                  leftSection={<IconUser size={16} />}
+                  onClick={() => setCreateOpened(true)}
+                >
+                  Одного поставщика
+                </MenuItem>
+                <MenuItem
+                  leftSection={<IconFile size={16} />}
+                  onClick={() => {
+                    // TODO: Реализовать импорт из таблицы поставщиков
+                    notifications.show({
+                      color: 'blue',
+                      title: 'В разработке',
+                      message: 'Функционал импорта из таблицы поставщиков пока не реализован',
+                    });
+                  }}
+                >
+                  Из таблицы поставщиков
+                </MenuItem>
+              </MenuDropdown>
+            </Menu>
           </Group>
         </Group>
 
         <Group grow align="flex-end" gap="md">
           <TextInput 
-            placeholder="Поиск по названию" 
-            radius="sm"
+            placeholder="Поиск по названию" radius="sm"
             leftSection={<IconSearch size={16} />} 
             value={filters.name}
             onChange={(e) => setFilters({ ...filters, name: e.currentTarget.value })}
           />
           <Select 
-            placeholder="Выберите тип" 
-            radius="sm"
+            placeholder="Выберите тип" radius="sm"
             data={[{ value: 'LEGAL', label: 'Юр. лицо' }, { value: 'INDIVIDUAL', label: 'Физ. лицо' }]}
             clearable
             onChange={(val) => setFilters({ ...filters, type: val as any })}
           />
           <Select 
-            placeholder="Статус" 
-            radius="sm"
+            placeholder="Статус" radius="sm"
             data={[{ value: 'true', label: 'Активен' }, { value: 'false', label: 'Не активен' }]}
             clearable
             onChange={(val) => setFilters({ ...filters, is_active: val ? val === 'true' : undefined })}
           />
         </Group>
 
-        <Paper withBorder radius="sm" p={0} style={{ overflow: 'hidden' }}>
-          <Table verticalSpacing="md" horizontalSpacing="lg" highlightOnHover layout="fixed">
+        <Paper withBorder radius="sm" p={0}>
+          <Table verticalSpacing="md" horizontalSpacing="md" highlightOnHover>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th style={{ width: 50 }}>
+                <Table.Th style={{ width: 40 }}>
                   <Checkbox 
                     checked={selection.length === suppliers.length && suppliers.length > 0} 
                     indeterminate={selection.length > 0 && selection.length < suppliers.length} 
@@ -148,16 +208,17 @@ export function SupplierListWidget() {
                     radius="sm"
                   />
                 </Table.Th>
-                <Table.Th c="dimmed" fw={600} w="33%">Название</Table.Th>
-                <Table.Th w={88} c="dimmed" fw={600}>Тип</Table.Th>
-                <Table.Th w={150} c="dimmed" fw={600}>БИН/ИИН</Table.Th>
-                <Table.Th w={90} c="dimmed" fw={600}>Процент МС</Table.Th>
-                <Table.Th w={130} c="dimmed" fw={600}>Статус</Table.Th>
+                <Table.Th style={{ color: '#475569', whiteSpace: 'nowrap' }} fw={700}>Название</Table.Th>
+                <Table.Th style={{ color: '#475569', whiteSpace: 'nowrap' }} fw={700}>Тип</Table.Th>
+                <Table.Th style={{ color: '#475569', whiteSpace: 'nowrap' }} fw={700}>БИН/ИИН</Table.Th>
+                <Table.Th style={{ color: '#475569', width: 280 }} fw={700}>Усвоенный бюджет</Table.Th>
+                <Table.Th style={{ color: '#475569', whiteSpace: 'nowrap' }} fw={700}>Процент МС</Table.Th>
+                <Table.Th style={{ color: '#475569', whiteSpace: 'nowrap' }} fw={700}>Статус</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {loading ? (
-                <Table.Tr><Table.Td colSpan={6}><Center py="xl"><Loader size="sm" /></Center></Table.Td></Table.Tr>
+              {suppliersQuery.isLoading ? (
+                <Table.Tr><Table.Td colSpan={7}><Center py="xl"><Loader size="sm" /></Center></Table.Td></Table.Tr>
               ) : (
                 suppliers.map((item) => (
                   <Table.Tr 
@@ -168,40 +229,54 @@ export function SupplierListWidget() {
                     }}
                   >
                     <Table.Td onClick={(e) => e.stopPropagation()}>
-                      <Checkbox 
-                        checked={selection.includes(item.id)} 
-                        onChange={() => toggleRow(item.id)} 
-                        radius="sm"
-                      />
+                      <Checkbox checked={selection.includes(item.id)} onChange={() => toggleRow(item.id)} radius="sm" />
                     </Table.Td>
-                    <Table.Td><Text size="sm" fw={500}>{item.name}</Text></Table.Td>
-                    <Table.Td><Text size="sm">{supplierTypeLabels[item.type]}</Text></Table.Td>
-                    <Table.Td><Text size="sm">{item.bin_or_iin || '—'}</Text></Table.Td>
-                    <Table.Td><Text size="sm">{item.local_content_pct?.toFixed(2) ?? '0.00'}</Text></Table.Td>
+                    
+                    <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                      <Text size="sm" fw={500}>{item.name}</Text>
+                    </Table.Td>
+                    
+                    <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                      <Text size="sm">{supplierTypeLabels[item.type]}</Text>
+                    </Table.Td>
+                    
+                    <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                      <Text size="sm">{item.bin_or_iin || '—'}</Text>
+                    </Table.Td>
+                    
                     <Table.Td>
+                      <Stack gap={4} w="100%">
+                        <Group justify="space-between" wrap="nowrap">
+                          <Text size="sm" style={{ fontSize: '14px', whiteSpace: 'nowrap' }}>
+                            {formatCurrency(item.budget_used ?? 0)}
+                          </Text>
+                          <Text size="sm" style={{ fontSize: '14px', whiteSpace: 'nowrap' }}>
+                            {formatCurrency(item.budget_total ?? 0)}
+                          </Text>
+                        </Group>
+                        <Box h={3} w="100%" bg="var(--mantine-color-gray-2)" pos="relative" style={{ borderRadius: '2px', overflow: 'hidden' }}>
+                          <Box 
+                            h="100%" pos="absolute" left={0} top={0}
+                            w={`${Math.min(((item.budget_used ?? 0) / (item.budget_total ?? 1)) * 100, 100)}%`}
+                            bg={getBudgetIndicatorColor(item.budget_used ?? 0, item.budget_total ?? 0)}
+                            style={{ transition: 'width 0.3s ease' }}
+                          />
+                        </Box>
+                      </Stack>
+                    </Table.Td>
+                    
+                    <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                      <Text size="sm">{item.local_content_pct?.toFixed(2) ?? '0.00'}</Text>
+                    </Table.Td>
+                    
+                    <Table.Td style={{ whiteSpace: 'nowrap' }}>
                       <Badge 
-                        variant="outline" 
-                        color="gray.4"
-                        radius="xl"
-                        h={32}
-                        px="md"
+                        variant="outline" color="gray.4" radius="xl" h={32} px="md"
                         styles={{
-                          root: { 
-                            //backgroundColor: '#fff', 
-                            borderWidth: '1px',
-                            color: '#212529',
-                            textTransform: 'uppercase',
-                            fontSize: '14px',
-                            fontWeight: 600
-                          },
+                          root: { borderWidth: '1px', color: '#212529', textTransform: 'uppercase', fontSize: '14px', fontWeight: 600 },
                           section: { marginRight: 8 }
                         }}
-                        leftSection={
-                          <IconPointFilled 
-                            size={11} 
-                            color={item.is_active ? 'var(--mantine-color-green-filled)' : 'var(--mantine-color-red-filled)'} 
-                          />
-                        }
+                        leftSection={<IconPointFilled size={14} color={item.is_active ? 'var(--mantine-color-green-filled)' : 'var(--mantine-color-red-filled)'} />}
                       >
                         {item.is_active ? 'Активен' : 'Не активен'}
                       </Badge>
@@ -214,47 +289,18 @@ export function SupplierListWidget() {
         </Paper>
       </Stack>
 
-      <SupplierFormModal
-        mode="create" 
-        opened={createOpened}
-        onClose={() => setCreateOpened(false)}
-        onSubmit={async (v: CreateSupplierInput) => { 
-          await supplierApi.create(v); 
-          setCreateOpened(false); 
-          loadData(); 
-        }}
-      />
+      <SupplierFormModal mode="create" opened={createOpened} onClose={() => setCreateOpened(false)} onSubmit={handleCreate} />
 
       {editingSupplier && (
         <SupplierFormModal
-          mode="edit" 
-          opened={true} 
-          initialValue={editingSupplier}
+          mode="edit" opened={true} initialValue={editingSupplier}
           onClose={() => setEditingSupplier(null)}
-          onSubmit={async (v: CreateSupplierInput) => { 
-            await supplierApi.update(editingSupplier.id, v); 
-            setEditingSupplier(null); 
-            loadData(); 
-          }}
-          onDelete={() => {
-            setSelection([editingSupplier.id]);
-            setEditingSupplier(null);
-            setShowDeleteConfirm(true);
-          }}
+          onSubmit={handleUpdate}
+          onDelete={() => { setSelection([editingSupplier.id]); setEditingSupplier(null); setShowDeleteConfirm(true); }}
         />
       )}
 
-      <DeleteSupplierModal
-        count={selection.length}
-        opened={showDeleteConfirm}
-        onClose={() => setShowDeleteConfirm(false)}
-        onConfirm={async () => {
-          await Promise.all(selection.map(id => supplierApi.delete(id)));
-          setSelection([]);
-          setShowDeleteConfirm(false);
-          loadData();
-        }}
-      />
+      <DeleteSupplierModal count={selection.length} opened={showDeleteConfirm} onClose={() => setShowDeleteConfirm(false)} onConfirm={handleDeleteConfirm} />
     </Container>
   );
 }

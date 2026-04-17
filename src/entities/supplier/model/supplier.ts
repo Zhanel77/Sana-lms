@@ -20,13 +20,15 @@ export const supplierSchema = z.object({
     ])
     .nullable(),
   local_content_pct: z.number().min(0).max(100).nullable(),
+  budget_used: z.number().min(0).nullable(),
+  budget_total: z.number().min(0).nullable(),
   is_active: z.boolean(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
 });
 
 export type Supplier = z.infer<typeof supplierSchema>;
-export type CreateSupplierInput = Pick<Supplier, 'type' | 'name' | 'bin_or_iin' | 'local_content_pct' | 'is_active'>;
+export type CreateSupplierInput = Pick<Supplier, 'type' | 'name' | 'bin_or_iin' | 'local_content_pct' | 'budget_used' | 'budget_total' | 'is_active'>;
 export type UpdateSupplierInput = Partial<CreateSupplierInput> & { is_active?: boolean };
 
 export interface SupplierFilters {
