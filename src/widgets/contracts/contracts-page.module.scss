@@ -1,6 +1,6 @@
 .page {
   min-height: 100%;
-  background: #f4f6fb;
+  background: #F8FAFC;
   padding: 20px 20px 28px;
 }
 
@@ -319,6 +319,20 @@
 
 .statusDotExpired {
   background: #ef4444;
+}
+
+.numberLinkButton {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 @media (max-width: 900px) {

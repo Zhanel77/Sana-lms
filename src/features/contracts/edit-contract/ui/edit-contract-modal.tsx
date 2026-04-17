@@ -10,6 +10,7 @@ interface Props {
   contract: Contract | null;
   onClose: () => void;
   onUpdated: (contract: Contract) => void;
+  onDelete?: (contractId: string) => void;
 }
 
 export function EditContractModal({
@@ -17,16 +18,16 @@ export function EditContractModal({
   contract,
   onClose,
   onUpdated,
+  onDelete,
 }: Props) {
   useEffect(() => {
+    if (!isOpen) return;
+
     function handleEsc(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
     }
 
-    if (isOpen) {
-      document.addEventListener("keydown", handleEsc);
-    }
-
+    document.addEventListener("keydown", handleEsc);
     return () => document.removeEventListener("keydown", handleEsc);
   }, [isOpen, onClose]);
 
@@ -43,7 +44,13 @@ export function EditContractModal({
         >
           <div className={styles.headerRow}>
             <h2 className={styles.modalTitle}>Редактировать договор</h2>
-            <button onClick={onClose} className={styles.closeButton}>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className={styles.closeButton}
+              aria-label="Закрыть"
+            >
               ×
             </button>
           </div>
@@ -52,6 +59,7 @@ export function EditContractModal({
             contract={contract}
             onCancel={onClose}
             onSuccess={onUpdated}
+            onDelete={onDelete}
           />
         </div>
       </div>

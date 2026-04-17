@@ -6,12 +6,14 @@ interface ContractsTableProps {
   contracts: Contract[];
   selectedContractIds: string[];
   onToggleContract: (contractId: string) => void;
+  onOpenContract: (contract: Contract) => void;
 }
 
 export function ContractsTable({
   contracts,
   selectedContractIds,
   onToggleContract,
+  onOpenContract,
 }: ContractsTableProps) {
   return (
     <div className={styles.tableWrap}>
@@ -45,17 +47,19 @@ export function ContractsTable({
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => onToggleContract(contract.id)}
+                    onClick={(event) => event.stopPropagation()}
                     className={styles.checkbox}
                   />
                 </td>
 
                 <td className={styles.cell}>
-                  <a
-                    href={`/admin/contracts/${contract.id}`}
-                    className={styles.numberLink}
+                  <button
+                    type="button"
+                    className={styles.numberLinkButton}
+                    onClick={() => onOpenContract(contract)}
                   >
                     {contract.number}
-                  </a>
+                  </button>
                 </td>
 
                 <td className={styles.cell}>{contract.vatPercent}%</td>

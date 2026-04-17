@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type {
   Contract,
@@ -8,6 +8,7 @@ import type {
 } from "@/entities/contract/model/contract.types";
 import { getContractStatus } from "@/entities/contract/lib/get-contract-status";
 import { CreateContractModal } from "@/features/contracts/create-contract/ui/create-contract-modal";
+import { EditContractModal } from "@/features/contracts/edit-contract/ui/edit-contract-modal";
 import { DeleteContractDialog } from "@/features/contracts/delete-contract/ui/delete-contract-dialog";
 import { contractsMock } from "@/infrastructure/mocks/contracts.mock";
 import { ContractsListWidget } from "./contracts-list-widget";
@@ -18,10 +19,30 @@ export function ContractsPageWidget() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const [selectedContractIds, setSelectedContractIds] = useState<string[]>([]);
+  const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
   const [contractGroups, setContractGroups] =
     useState<SupplierContractsGroup[]>(contractsMock);
+
+  const addMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isAddMenuOpen) return;
+
+    function handleClickOutside(event: MouseEvent) {
+      if (!addMenuRef.current) return;
+
+      if (!addMenuRef.current.contains(event.target as Node)) {
+        setIsAddMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isAddMenuOpen]);
 
   const filteredGroups = useMemo<SupplierContractsGroup[]>(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -76,6 +97,51 @@ export function ContractsPageWidget() {
     });
   }
 
+  function handleOpenContract(contract: Contract) {
+    setSelectedContract(contract);
+    setIsEditModalOpen(true);
+  }
+
+  function handleCloseEditModal() {
+    setSelectedContract(null);
+    setIsEditModalOpen(false);
+  }
+
+  function handleUpdatedContract(updatedContract: Contract) {
+    setContractGroups((prev) =>
+      prev
+        .map((group) => ({
+          ...group,
+          supplierName:
+            group.supplierId === updatedContract.supplierId
+              ? updatedContract.supplierName
+              : group.supplierName,
+          contracts: group.contracts.map((contract) =>
+            contract.id === updatedContract.id ? updatedContract : contract,
+          ),
+        }))
+        .filter((group) => group.contracts.length > 0),
+    );
+
+    handleCloseEditModal();
+  }
+
+  function handleDeleteSingleContract(contractId: string) {
+    setContractGroups((prev) =>
+      prev
+        .map((group) => ({
+          ...group,
+          contracts: group.contracts.filter(
+            (contract) => contract.id !== contractId,
+          ),
+        }))
+        .filter((group) => group.contracts.length > 0),
+    );
+
+    setSelectedContractIds((prev) => prev.filter((id) => id !== contractId));
+    handleCloseEditModal();
+  }
+
   function handleToggleContract(contractId: string) {
     setSelectedContractIds((prev) =>
       prev.includes(contractId)
@@ -98,6 +164,15 @@ export function ContractsPageWidget() {
 
     setSelectedContractIds([]);
     setIsDeleteDialogOpen(false);
+  }
+
+  function handleAddSingleContract() {
+    setIsCreateModalOpen(true);
+    setIsAddMenuOpen(false);
+  }
+
+  function handleAddContractsTable() {
+    setIsAddMenuOpen(false);
   }
 
   return (
@@ -123,13 +198,68 @@ export function ContractsPageWidget() {
                 Удалить
               </button>
 
-              <button
-                type="button"
-                onClick={() => setIsCreateModalOpen(true)}
-                className={styles.addButton}
-              >
-                Добавить
-              </button>
+              <div ref={addMenuRef} style={{ position: "relative" }}>
+                <button
+                  type="button"
+                  onClick={() => setIsAddMenuOpen((prev) => !prev)}
+                  className={styles.addButton}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  Добавить
+                  <span style={{ fontSize: 12 }}>▾</span>
+                </button>
+
+                {isAddMenuOpen ? (
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "calc(100% + 8px)",
+                      right: 0,
+                      width: 210,
+                      background: "#fff",
+                      border: "1px solid #E4E7EC",
+                      borderRadius: 12,
+                      boxShadow: "0 12px 32px rgba(16, 24, 40, 0.12)",
+                      padding: 8,
+                      zIndex: 20,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={handleAddSingleContract}
+                      style={menuItemStyle}
+                    >
+                      <img
+                        src="/icons/_Icon_.png"
+                        alt=""
+                        width={16}
+                        height={16}
+                        style={{ flexShrink: 0 }}
+                      />
+                      <span>Один договор</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleAddContractsTable}
+                      style={menuItemStyle}
+                    >
+                      <img
+                        src="/icons/file-spreadsheet.png"
+                        alt=""
+                        width={16}
+                        height={16}
+                        style={{ flexShrink: 0 }}
+                      />
+                      <span>Таблица договоров</span>
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
           </header>
 
@@ -144,6 +274,8 @@ export function ContractsPageWidget() {
             groups={filteredGroups}
             selectedContractIds={selectedContractIds}
             onToggleContract={handleToggleContract}
+            onOpenContract={handleOpenContract}
+            onAddSingleContract={handleAddSingleContract}
           />
         </div>
       </section>
@@ -154,6 +286,14 @@ export function ContractsPageWidget() {
         onCreated={handleCreatedContract}
       />
 
+      <EditContractModal
+        isOpen={isEditModalOpen}
+        contract={selectedContract}
+        onClose={handleCloseEditModal}
+        onUpdated={handleUpdatedContract}
+        onDelete={handleDeleteSingleContract}
+      />
+
       <DeleteContractDialog
         isOpen={isDeleteDialogOpen}
         onClose={() => setIsDeleteDialogOpen(false)}
@@ -162,3 +302,18 @@ export function ContractsPageWidget() {
     </>
   );
 }
+
+const menuItemStyle: React.CSSProperties = {
+  width: "100%",
+  display: "flex",
+  alignItems: "center",
+  gap: 10,
+  border: "none",
+  background: "transparent",
+  padding: "10px 12px",
+  borderRadius: 10,
+  cursor: "pointer",
+  fontSize: 14,
+  color: "#344054",
+  textAlign: "left",
+};

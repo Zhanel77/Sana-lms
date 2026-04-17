@@ -1,14 +1,31 @@
 "use client";
 
 import { useEffect } from "react";
-import { CreateContractForm } from "./create-contract-form";
-import type { Contract } from "@/entities/contract/model/contract.types";
+import {
+  CreateContractForm,
+  type CreateContractSubmitPayload,
+} from "./create-contract-form";
+import type {
+  Contract,
+  ContractAmendment,
+} from "@/entities/contract/model/contract.types";
 import styles from "./create-contract-modal.module.scss";
 
 interface CreateContractModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (contract: Contract) => void;
+}
+
+function getSupplierNameById(supplierId: string): string {
+  switch (supplierId) {
+    case "supplier-1":
+      return 'АО "Растория"';
+    case "supplier-2":
+      return 'ИП "Курмагазы күй"';
+    default:
+      return "Неизвестный поставщик";
+  }
 }
 
 export function CreateContractModal({
@@ -29,6 +46,47 @@ export function CreateContractModal({
     return () => document.removeEventListener("keydown", handleEsc);
   }, [isOpen, onClose]);
 
+  function handleSubmit(payload: CreateContractSubmitPayload) {
+    const supplierName = getSupplierNameById(payload.supplierId);
+
+    const amendments: ContractAmendment[] = payload.amendments.map(
+      (amendment) => ({
+        id: amendment.id,
+        number: amendment.number,
+        date: amendment.date,
+        amountKzt: amendment.amountKzt,
+        fileName: null,
+      }),
+    );
+
+    const newContract: Contract = {
+      id: crypto.randomUUID(),
+      supplierId: payload.supplierId,
+      supplierName: supplierName,
+
+      number: payload.contractNumber,
+
+      vatPercent: payload.vatPercent,
+      amountKzt: payload.amountKzt,
+      foreignAmount: payload.foreignAmount || null,
+      currencyCode: payload.foreignCurrency || "KZT",
+
+      extraBudgetKzt: null,
+      spentBudgetKzt: 0,
+
+      signedAt: payload.signedAt,
+      endDate: payload.endDate,
+
+      fileName: payload.file?.name || null,
+      amendments: amendments,
+
+      status: "active",
+    };
+
+    onCreated(newContract);
+    onClose();
+  }
+
   if (!isOpen) {
     return null;
   }
@@ -38,7 +96,10 @@ export function CreateContractModal({
       <div className={styles.overlay} onClick={onClose} />
 
       <div className={styles.modalLayer}>
-        <div className={styles.modal} onClick={(event) => event.stopPropagation()}>
+        <div
+          className={styles.modal}
+          onClick={(event) => event.stopPropagation()}
+        >
           <div className={styles.headerRow}>
             <h2 className={styles.modalTitle}>Добавить договор</h2>
 
@@ -46,14 +107,18 @@ export function CreateContractModal({
               type="button"
               onClick={onClose}
               className={styles.closeButton}
+              aria-label="Закрыть"
             >
               ×
             </button>
           </div>
 
-          <CreateContractForm onCancel={onClose} onCreated={onCreated} />
+          <CreateContractForm
+            onSubmit={handleSubmit}
+            onCancel={onClose}
+          />
         </div>
       </div>
     </>
   );
-}
+}  

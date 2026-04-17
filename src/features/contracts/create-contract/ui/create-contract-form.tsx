@@ -8,6 +8,7 @@ export interface Amendment {
   number: string;
   date: string;
   amountKzt: number;
+  fileName: string | null;
 }
 
 export interface CreateContractSubmitPayload {
@@ -32,12 +33,15 @@ interface AmendmentDraft {
   number: string;
   date: string;
   amount: string;
+  fileName: string;
+  file?: File | null;
 }
 
 const initialAmendmentDraft: AmendmentDraft = {
   number: "",
   date: "",
   amount: "",
+  fileName: "",
 };
 
 export function CreateContractForm({ onSubmit, onCancel }: Props) {
@@ -64,6 +68,14 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
 
   function handleChange(key: string, value: string | number) {
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function getFieldClass(hasError?: string) {
+    return hasError ? `${styles.input} ${styles.inputError}` : styles.input;
+  }
+
+  function getSelectClass(hasError?: string) {
+    return hasError ? `${styles.select} ${styles.inputError}` : styles.select;
   }
 
   function validate() {
@@ -124,6 +136,7 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
       number: amendmentDraft.number.trim(),
       date: amendmentDraft.date,
       amountKzt: Number(amendmentDraft.amount),
+      fileName: amendmentDraft.fileName?.trim() || null,
     };
 
     setAmendments((prev) => [...prev, newAmendment]);
@@ -162,7 +175,7 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
         <div className={styles.field}>
           <label className={styles.label}>Поставщик *</label>
           <select
-            className={styles.select}
+            className={getSelectClass(errors.supplierId)}
             value={form.supplierId}
             onChange={(e) => handleChange("supplierId", e.target.value)}
           >
@@ -178,7 +191,7 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
         <div className={styles.field}>
           <label className={styles.label}>Номер договора *</label>
           <input
-            className={styles.input}
+            className={getFieldClass(errors.contractNumber)}
             placeholder="Номер"
             value={form.contractNumber}
             onChange={(e) => handleChange("contractNumber", e.target.value)}
@@ -192,7 +205,7 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
           <label className={styles.label}>Дата подписания *</label>
           <input
             type="date"
-            className={styles.input}
+            className={getFieldClass(errors.signedAt)}
             value={form.signedAt}
             onChange={(e) => handleChange("signedAt", e.target.value)}
           />
@@ -205,7 +218,7 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
           <label className={styles.label}>Дата истечения *</label>
           <input
             type="date"
-            className={styles.input}
+            className={getFieldClass(errors.endDate)}
             value={form.endDate}
             onChange={(e) => handleChange("endDate", e.target.value)}
           />
@@ -229,7 +242,7 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
           <label className={styles.label}>Сумма договора *</label>
           <input
             type="number"
-            className={styles.input}
+            className={getFieldClass(errors.amountKzt)}
             placeholder="Введите сумму"
             value={form.amountKzt || ""}
             onChange={(e) => handleChange("amountKzt", Number(e.target.value))}
@@ -253,7 +266,9 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
         </div>
 
         <div className={styles.field}>
-          <label className={styles.label}>Введите иностранную валюту (ISO 4217)</label>
+          <label className={styles.label}>
+            Введите иностранную валюту (ISO 4217)
+          </label>
           <input
             className={`${styles.input} ${styles.uppercase}`}
             placeholder="3-х буквенный код валюты"
@@ -265,7 +280,7 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
         </div>
 
         <div className={styles.field}>
-          <label className={styles.label}>Файл договора</label>
+          <label className={styles.label}>Загрузить файл договора</label>
           <input
             type="file"
             className={styles.fileInput}
@@ -337,14 +352,20 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
             className={styles.innerOverlay}
             onClick={() => setIsAmendmentModalOpen(false)}
           />
+
           <div className={styles.innerLayer}>
-            <div className={styles.innerModal}>
+            <div
+              className={styles.innerModal}
+              onClick={(event) => event.stopPropagation()}
+            >
               <div className={styles.headerRow}>
-                <h3 className={styles.modalTitle}>Добавить доп. соглашение</h3>
+                <h2 className={styles.modalTitle}>Добавить доп. соглашение</h2>
+
                 <button
                   type="button"
                   onClick={() => setIsAmendmentModalOpen(false)}
                   className={styles.closeButton}
+                  aria-label="Закрыть"
                 >
                   ×
                 </button>
@@ -352,9 +373,9 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
 
               <div className={styles.body}>
                 <div className={styles.field}>
-                  <label className={styles.label}>Номер доп. соглашения *</label>
+                  <label className={styles.label}>Номер соглашения *</label>
                   <input
-                    className={styles.input}
+                    className={getFieldClass(amendmentErrors.number)}
                     placeholder="Номер"
                     value={amendmentDraft.number}
                     onChange={(e) =>
@@ -375,7 +396,7 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
                   <label className={styles.label}>Дата подписания *</label>
                   <input
                     type="date"
-                    className={styles.input}
+                    className={getFieldClass(amendmentErrors.date)}
                     value={amendmentDraft.date}
                     onChange={(e) =>
                       setAmendmentDraft((prev) => ({
@@ -395,7 +416,7 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
                   <label className={styles.label}>Сумма соглашения *</label>
                   <input
                     type="number"
-                    className={styles.input}
+                    className={getFieldClass(amendmentErrors.amount)}
                     placeholder="Введите сумму"
                     value={amendmentDraft.amount}
                     onChange={(e) =>
@@ -410,6 +431,30 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
                       {amendmentErrors.amount}
                     </span>
                   ) : null}
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>Загрузить файл договора</label>
+
+                  <input
+                    type="file"
+                    className={styles.fileInput}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+
+                      setAmendmentDraft((prev) => ({
+                        ...prev,
+                        fileName: file ? file.name : "",
+                        file: file || null, 
+                      }));
+                    }}
+                  />
+
+                  {amendmentDraft.fileName && (
+                    <div className={styles.fileName}>
+                      {amendmentDraft.fileName}
+                    </div>
+                  )}
                 </div>
 
                 <div className={styles.footer}>
