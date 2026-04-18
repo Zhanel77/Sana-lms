@@ -22,7 +22,12 @@ import {
 } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
-import { IconChevronDown, IconSearch } from "@tabler/icons-react";
+import {
+  IconChevronDown,
+  IconFileSpreadsheet,
+  IconSearch,
+  IconUserPlus,
+} from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
@@ -222,10 +227,16 @@ export function EmployeesPageWidget() {
               </Button>
             </Menu.Target>
             <Menu.Dropdown>
-              <Menu.Item onClick={() => setCreateOpened(true)}>
+              <Menu.Item
+                leftSection={<IconUserPlus size={16} />}
+                onClick={() => setCreateOpened(true)}
+              >
                 одного сотрудника
               </Menu.Item>
-              <Menu.Item onClick={() => setUploadOpened(true)}>
+              <Menu.Item
+                leftSection={<IconFileSpreadsheet size={16} />}
+                onClick={() => setUploadOpened(true)}
+              >
                 таблицу сотрудников
               </Menu.Item>
             </Menu.Dropdown>
