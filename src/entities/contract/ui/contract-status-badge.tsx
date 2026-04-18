@@ -1,19 +1,23 @@
-import type { ContractStatus } from "@/entities/contract/model/contract-status.types";
+import type { ContractStatusFilter } from "@/features/contracts/contract-filters/model/contract-filters.types";
+
 
 interface ContractStatusBadgeProps {
-  status: ContractStatus;
+  status: Exclude<ContractStatusFilter, "ALL">;
 }
 
-const labelByStatus: Record<ContractStatus, string> = {
-  active: "ACTIVE",
-  expiring_soon: "EXPIRING SOON",
-  expired: "EXPIRED",
+const STATUS_LABELS: Record<Exclude<ContractStatusFilter, "ALL">, string> = {
+  EXPIRED: "ИСТЕК",
+  EXPIRING_SOON: "МЕСЯЦ",
+  ACTIVE: "МЕСЯЦЫ",
 };
 
-const classNameByStatus: Record<ContractStatus, string> = {
-  active: "bg-[#ECFDF3] text-[#027A48]",
-  expiring_soon: "bg-[#FFFAEB] text-[#B54708]",
-  expired: "bg-[#FEF3F2] text-[#B42318]",
+const classNameByStatus: Record<
+  Exclude<ContractStatusFilter, "ALL">,
+  string
+> = {
+  ACTIVE: "bg-[#ECFDF3] text-[#027A48]",
+  EXPIRING_SOON: "bg-[#FFFAEB] text-[#B54708]",
+  EXPIRED: "bg-[#FEF3F2] text-[#B42318]",
 };
 
 export function ContractStatusBadge({
@@ -23,7 +27,7 @@ export function ContractStatusBadge({
     <span
       className={`inline-flex items-center rounded-full px-3 py-1 text-[14px] font-semibold ${classNameByStatus[status]}`}
     >
-      {labelByStatus[status]}
+      {STATUS_LABELS[status]}
     </span>
   );
 }

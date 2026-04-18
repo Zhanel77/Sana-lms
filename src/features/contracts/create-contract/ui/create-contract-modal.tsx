@@ -80,7 +80,7 @@ export function CreateContractModal({
       fileName: payload.file?.name || null,
       amendments: amendments,
 
-      status: "active",
+      status: "ACTIVE",
     };
 
     onCreated(newContract);

@@ -11,6 +11,7 @@ interface SupplierContractsGroupProps {
   group: SupplierContractsGroupType;
   selectedContractIds: string[];
   onToggleContract: (contractId: string) => void;
+  onToggleAllContracts: () => void;
   onOpenContract: (contract: Contract) => void;
   onAddSingleContract: () => void;
 }
@@ -19,6 +20,7 @@ export function SupplierContractsGroup({
   group,
   selectedContractIds,
   onToggleContract,
+  onToggleAllContracts,
   onOpenContract,
   onAddSingleContract,
 }: SupplierContractsGroupProps) {
@@ -54,6 +56,7 @@ export function SupplierContractsGroup({
       <ContractsTable
         contracts={group.contracts}
         selectedContractIds={selectedContractIds}
+        onToggleAllContracts={onToggleAllContracts}
         onToggleContract={onToggleContract}
         onOpenContract={onOpenContract}
       />

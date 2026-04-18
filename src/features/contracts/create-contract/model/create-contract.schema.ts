@@ -10,8 +10,13 @@ export interface CreateContractValidationErrors {
   endDate?: string;
   vatPercent?: string;
   amount?: string;
+  amountCurrency?: string;
   currency?: string;
   file?: string;
+}
+
+function isPositiveNumber(value: string): boolean {
+  return /^\d+([.,]\d+)?$/.test(value.trim());
 }
 
 export function validateCreateContractForm(
@@ -46,8 +51,11 @@ export function validateCreateContractForm(
 
   if (!values.vatPercent.trim()) {
     errors.vatPercent = "Введите процент НДС";
+  } else if (!isPositiveNumber(values.vatPercent)) {
+    errors.vatPercent = "Введите корректный процент НДС";
   } else {
-    const vatPercent = Number(values.vatPercent);
+    const vatPercent = Number(values.vatPercent.replace(",", "."));
+
     if (Number.isNaN(vatPercent) || vatPercent < 0) {
       errors.vatPercent = "Введите корректный процент НДС";
     }
@@ -55,10 +63,25 @@ export function validateCreateContractForm(
 
   if (!values.amount.trim()) {
     errors.amount = "Введите сумму договора";
+  } else if (!isPositiveNumber(values.amount)) {
+    errors.amount = "Введите только положительное число";
   } else {
-    const amount = Number(values.amount);
+    const amount = Number(values.amount.replace(",", "."));
+
     if (Number.isNaN(amount) || amount <= 0) {
       errors.amount = "Сумма должна быть больше 0";
+    }
+  }
+
+  if (values.amountCurrency.trim()) {
+    if (!isPositiveNumber(values.amountCurrency)) {
+      errors.amountCurrency = "Введите корректную сумму в валюте";
+    } else {
+      const amountCurrency = Number(values.amountCurrency.replace(",", "."));
+
+      if (Number.isNaN(amountCurrency) || amountCurrency < 0) {
+        errors.amountCurrency = "Сумма в валюте не может быть меньше 0";
+      }
     }
   }
 
@@ -85,10 +108,10 @@ export function validateCreateContractForm(
 export function mapCreateContractFormToPayload(
   values: CreateContractFormValues,
 ): CreateContractPayload {
-  const vatPercent = Number(values.vatPercent);
-  const amount = Number(values.amount);
+  const vatPercent = Number(values.vatPercent.replace(",", "."));
+  const amount = Number(values.amount.replace(",", "."));
   const amountCurrency = values.amountCurrency.trim()
-    ? Number(values.amountCurrency)
+    ? Number(values.amountCurrency.replace(",", "."))
     : null;
 
   return {
@@ -105,14 +128,15 @@ export function mapCreateContractFormToPayload(
     amendmentNumber: values.amendment?.amendmentNumber?.trim() || null,
     amendmentDate: values.amendment?.amendmentDate?.trim() || null,
     amendmentAmount: values.amendment?.amendmentAmount?.trim()
-      ? Number(values.amendment.amendmentAmount)
+      ? Number(values.amendment.amendmentAmount.replace(",", "."))
       : null,
   };
 }
 
 export function getContractTotal(values: CreateContractFormValues): number {
-  const amount = Number(values.amount) || 0;
-  const amendmentAmount = Number(values.amendment?.amendmentAmount || 0) || 0;
+  const amount = Number(values.amount.replace(",", ".")) || 0;
+  const amendmentAmount =
+    Number(values.amendment?.amendmentAmount?.replace(",", ".") || 0) || 0;
 
   return amount + amendmentAmount;
 }

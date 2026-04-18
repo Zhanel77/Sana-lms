@@ -1,10 +1,14 @@
+"use client";
+
+import { CONTRACT_STATUS_FILTER_OPTIONS } from "@/features/contracts/contract-filters/model/contracts-filters.constants";
+import type { ContractStatusFilter } from "@/features/contracts/contract-filters/model/contract-filters.types";
 import styles from "./contracts-page.module.scss";
 
 interface ContractsToolbarProps {
   search: string;
-  status: string;
+  status: ContractStatusFilter;
   onSearchChange: (value: string) => void;
-  onStatusChange: (value: string) => void;
+  onStatusChange: (value: ContractStatusFilter) => void;
 }
 
 export function ContractsToolbar({
@@ -29,13 +33,16 @@ export function ContractsToolbar({
 
         <select
           value={status}
-          onChange={(event) => onStatusChange(event.target.value)}
+          onChange={(event) =>
+            onStatusChange(event.target.value as ContractStatusFilter)
+          }
           className={styles.select}
         >
-          <option value="all">Истекает через</option>
-          <option value="expired">ИСТЕК</option>
-          <option value="expiring_soon">МЕСЯЦ</option>
-          <option value="active">МЕСЯЦЫ</option>
+          {CONTRACT_STATUS_FILTER_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
       </div>
     </div>

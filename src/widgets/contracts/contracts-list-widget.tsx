@@ -9,6 +9,7 @@ interface ContractsListWidgetProps {
   groups: SupplierContractsGroup[];
   selectedContractIds: string[];
   onToggleContract: (contractId: string) => void;
+  onToggleAllContracts: (contracts: Contract[]) => void;
   onOpenContract: (contract: Contract) => void;
   onAddSingleContract: () => void;
 }
@@ -17,6 +18,7 @@ export function ContractsListWidget({
   groups,
   selectedContractIds,
   onToggleContract,
+  onToggleAllContracts,
   onOpenContract,
   onAddSingleContract,
 }: ContractsListWidgetProps) {
@@ -28,6 +30,7 @@ export function ContractsListWidget({
           group={group}
           selectedContractIds={selectedContractIds}
           onToggleContract={onToggleContract}
+          onToggleAllContracts={() => onToggleAllContracts(group.contracts)}
           onOpenContract={onOpenContract}
           onAddSingleContract={onAddSingleContract}
         />

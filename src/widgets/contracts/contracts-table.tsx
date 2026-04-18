@@ -6,6 +6,7 @@ interface ContractsTableProps {
   contracts: Contract[];
   selectedContractIds: string[];
   onToggleContract: (contractId: string) => void;
+  onToggleAllContracts: () => void;
   onOpenContract: (contract: Contract) => void;
 }
 
@@ -13,15 +14,24 @@ export function ContractsTable({
   contracts,
   selectedContractIds,
   onToggleContract,
+  onToggleAllContracts,
   onOpenContract,
 }: ContractsTableProps) {
+  const allSelected =
+  contracts.length > 0 &&
+  contracts.every((contract) => selectedContractIds.includes(contract.id));
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table}>
         <thead>
           <tr className={styles.tableHeadRow}>
             <th className={styles.checkboxCell}>
-              <input type="checkbox" className={styles.checkbox} />
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={onToggleAllContracts}
+                className={styles.checkbox}
+              />
             </th>
             <th className={styles.colNumber}>Номер</th>
             <th className={styles.colVat}>НДС</th>
@@ -64,7 +74,7 @@ export function ContractsTable({
 
                 <td className={styles.cell}>{contract.vatPercent}%</td>
 
-                <td className={styles.cell}>{formatMoney(contract.amountKzt)}</td>
+                <td className={styles.cell}>{formatMoney(getContractTotalAmount(contract))}</td>
 
                 <td className={styles.cell}>
                   {contract.extraBudgetKzt === null
@@ -99,16 +109,16 @@ export function ContractsTable({
 
 function StatusPill({ status }: { status: Contract["status"] }) {
   const label =
-    status === "expired"
+    status === "EXPIRED"
       ? "ИСТЕК"
-      : status === "expiring_soon"
+      : status === "EXPIRING_SOON"
         ? "МЕСЯЦ"
         : "МЕСЯЦЫ";
 
   const dotClass =
-    status === "expired"
+    status === "EXPIRED"
       ? styles.statusDotExpired
-      : status === "expiring_soon"
+      : status === "EXPIRING_SOON"
         ? styles.statusDotExpiring
         : styles.statusDotActive;
 
@@ -137,12 +147,21 @@ function getSpentPercent(contract: Contract): number {
   return Math.min((contract.spentBudgetKzt / totalBudget) * 100, 100);
 }
 
+function getContractTotalAmount(contract: Contract): number {
+  const amendmentsTotal = (contract.amendments ?? []).reduce(
+    (sum, amendment) => sum + amendment.amountKzt,
+    0,
+  );
+
+  return contract.amountKzt + amendmentsTotal;
+}
+
 function getProgressBarClassName(status: Contract["status"]): string {
-  if (status === "expired") {
+  if (status === "EXPIRED") {
     return styles.progressBarExpired;
   }
 
-  if (status === "expiring_soon") {
+  if (status === "EXPIRING_SOON") {
     return styles.progressBarExpiring;
   }
 

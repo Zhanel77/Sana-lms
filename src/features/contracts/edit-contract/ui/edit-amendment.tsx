@@ -222,24 +222,27 @@ export function EditAmendmentModal({
                 className={styles.deleteTextButton}
                 onClick={handleDelete}
               >
+                <img src="/icons/trash.png" alt="Удалить" />
                 Удалить
               </button>
 
-              <button
-                type="button"
-                className={styles.textButton}
-                onClick={onClose}
-              >
-                Отмена
-              </button>
+              <div className={styles.footerActions}>
+                <button
+                  type="button"
+                  className={styles.textButton}
+                  onClick={onClose}
+                >
+                  Отмена
+                </button>
 
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={handleSubmit}
-              >
-                Изменить
-              </button>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={handleSubmit}
+                >
+                  Изменить
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -7,11 +7,15 @@ import {
   EditAmendmentModal,
   type EditableAmendment,
 } from "./edit-amendment";
+import {
+  AmendmentModal,
+  type AmendmentFormValues,
+} from "@/features/contracts/amendment-form/ui/amendment-form-modal";
 
 interface Props {
   contract: Contract;
   onCancel: () => void;
-  onDelete?: (contractId: string) => void;
+  onRequestDelete?: (contractId: string) => void;
   onSuccess: (contract: Contract) => void;
 }
 
@@ -37,10 +41,26 @@ interface EditContractFormState {
   file: File | null;
 }
 
+interface NewAmendmentFormState {
+  number: string;
+  date: string;
+  amount: string;
+  fileName: string;
+  file: File | null;
+}
+
+const initialNewAmendment: NewAmendmentFormState = {
+  number: "",
+  date: "",
+  amount: "",
+  fileName: "",
+  file: null,
+};
+
 export function EditContractForm({
   contract,
   onCancel,
-  onDelete,
+  onRequestDelete,
   onSuccess,
 }: Props) {
   const [form, setForm] = useState<EditContractFormState>({
@@ -71,6 +91,13 @@ export function EditContractForm({
     useState<EditableAmendment | null>(null);
   const [isEditAmendmentOpen, setIsEditAmendmentOpen] = useState(false);
 
+  const [isCreateAmendmentOpen, setIsCreateAmendmentOpen] = useState(false);
+  const [newAmendment, setNewAmendment] =
+    useState<NewAmendmentFormState>(initialNewAmendment);
+  const [newAmendmentErrors, setNewAmendmentErrors] = useState<
+    Record<string, string>
+  >({});
+
   function handleChange(
     key: keyof EditContractFormState,
     value: string | number | File | null,
@@ -91,16 +118,85 @@ export function EditContractForm({
   function handleSaveAmendment(updatedAmendment: EditableAmendment) {
     setAmendments((prev) =>
       prev.map((item) =>
-        item.id === updatedAmendment.id ? updatedAmendment : item,
+        item.id === updatedAmendment.id
+          ? {
+              ...item,
+              number: updatedAmendment.number,
+              date: updatedAmendment.date,
+              amountKzt: updatedAmendment.amountKzt,
+              fileName: updatedAmendment.fileName,
+            }
+          : item,
       ),
     );
+
+    handleCloseAmendment();
   }
 
   function handleDeleteAmendment(amendmentId: string) {
     setAmendments((prev) => prev.filter((item) => item.id !== amendmentId));
+    handleCloseAmendment();
   }
 
-  async function handleSubmit() {
+  function sanitizeDecimalInput(value: string) {
+    return value.replace(/[^0-9.,]/g, "");
+  }
+
+  function toNumber(value: string) {
+    return Number(value.replace(",", "."));
+  }
+
+  function getFieldClass(hasError?: string) {
+    return hasError ? `${styles.input} ${styles.inputError}` : styles.input;
+  }
+
+  function validateNewAmendment() {
+    const nextErrors: Record<string, string> = {};
+
+    if (!newAmendment.number.trim()) {
+      nextErrors.number = "Введите номер соглашения";
+    }
+
+    if (!newAmendment.date.trim()) {
+      nextErrors.date = "Выберите дату";
+    }
+
+    if (!newAmendment.amount.trim()) {
+      nextErrors.amount = "Введите сумму";
+    } else {
+      const amount = toNumber(newAmendment.amount);
+
+      if (Number.isNaN(amount) || amount <= 0) {
+        nextErrors.amount = "Сумма должна быть больше 0";
+      }
+    }
+
+    setNewAmendmentErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  }
+
+  function handleAddNewAmendment() {
+    if (!validateNewAmendment()) {
+      return;
+    }
+
+    setAmendments((prev) => [
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        number: newAmendment.number.trim(),
+        date: newAmendment.date,
+        amountKzt: toNumber(newAmendment.amount),
+        fileName: newAmendment.fileName || null,
+      },
+    ]);
+
+    setNewAmendment(initialNewAmendment);
+    setNewAmendmentErrors({});
+    setIsCreateAmendmentOpen(false);
+  }
+
+  function handleSubmit() {
     const updatedContract: Contract = {
       ...contract,
       supplierId: form.supplierId,
@@ -111,7 +207,7 @@ export function EditContractForm({
       vatPercent: form.vatPercent,
       amountKzt: form.amountKzt,
       foreignAmount: form.foreignAmount || null,
-      currencyCode: form.foreignCurrency || "KZT",
+      currencyCode: form.foreignCurrency,
       fileName: form.file ? form.file.name : form.fileName || null,
       amendments: amendments.map((item) => ({
         id: item.id,
@@ -131,7 +227,7 @@ export function EditContractForm({
       0,
     );
 
-    return (Number(form.amountKzt) || 0) + amendmentsTotal;
+    return form.amountKzt + amendmentsTotal;
   }, [amendments, form.amountKzt]);
 
   return (
@@ -141,23 +237,11 @@ export function EditContractForm({
           <label className={styles.label}>Поставщик *</label>
           <select
             className={styles.select}
-            value={form.supplierId}
-            onChange={(e) => {
-              const supplierId = e.target.value;
-              const supplierName =
-                supplierId === "supplier-1"
-                  ? 'АО "Растория"'
-                  : supplierId === "supplier-2"
-                    ? 'ИП "Курмагазы күй"'
-                    : "";
-
-              handleChange("supplierId", supplierId);
-              handleChange("supplierName", supplierName);
-            }}
+            value={form.supplierName}
+            onChange={(e) => handleChange("supplierName", e.target.value)}
           >
-            <option value="">Выберите поставщика</option>
-            <option value="supplier-1">АО "Растория"</option>
-            <option value="supplier-2">ИП "Курмагазы күй"</option>
+            <option value='АО "Растория"'>АО "Растория"</option>
+            <option value='ТОО "SANA EDU"'>ТОО "SANA EDU"</option>
           </select>
         </div>
 
@@ -259,12 +343,14 @@ export function EditContractForm({
             }}
           />
 
-          <div className={styles.filePlaceholder}>
-            {form.fileName || "Выберите файл для загрузки"}
-          </div>
+          <div className={styles.filePlaceholder}>{form.fileName}</div>
         </div>
 
-        <button type="button" className={styles.primaryButton}>
+        <button
+          type="button"
+          className={styles.primaryButton}
+          onClick={() => setIsCreateAmendmentOpen(true)}
+        >
           Добавить Доп. Соглашение
         </button>
 
@@ -303,8 +389,9 @@ export function EditContractForm({
           <button
             type="button"
             className={styles.deleteTextButton}
-            onClick={() => onDelete?.(contract.id)}
+            onClick={() => onRequestDelete?.(contract.id)}
           >
+            <img src="/icons/trash.png" alt="Удалить" />
             Удалить
           </button>
 
@@ -321,6 +408,27 @@ export function EditContractForm({
           </button>
         </div>
       </div>
+
+      <AmendmentModal
+        isOpen={isCreateAmendmentOpen}
+        title="Добавить доп. соглашение"
+        submitText="Добавить"
+        onClose={() => setIsCreateAmendmentOpen(false)}
+        onSubmit={(values: AmendmentFormValues) => {
+          setAmendments((prev) => [
+            ...prev,
+            {
+              id: crypto.randomUUID(),
+              number: values.number.trim(),
+              date: values.date,
+              amountKzt: Number(values.amount.replace(",", ".")),
+              fileName: values.fileName || null,
+            },
+          ]);
+
+          setIsCreateAmendmentOpen(false);
+        }}
+      />
 
       <EditAmendmentModal
         isOpen={isEditAmendmentOpen}

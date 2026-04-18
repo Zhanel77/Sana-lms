@@ -1,5 +1,8 @@
-export type ContractStatus = "active" | "expiring_soon" | "expired";
-
+export type ContractStatus =
+  | "ACTIVE"
+  | "EXPIRING_SOON"
+  | "EXPIRED";
+  
 export interface ContractAmendment {
   id: string;
   number: string;

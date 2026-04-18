@@ -11,13 +11,14 @@ import { CreateContractModal } from "@/features/contracts/create-contract/ui/cre
 import { EditContractModal } from "@/features/contracts/edit-contract/ui/edit-contract-modal";
 import { DeleteContractDialog } from "@/features/contracts/delete-contract/ui/delete-contract-dialog";
 import { contractsMock } from "@/infrastructure/mocks/contracts.mock";
+import type { ContractStatusFilter } from "@/features/contracts/contract-filters/model/contract-filters.types";
 import { ContractsListWidget } from "./contracts-list-widget";
 import { ContractsToolbar } from "./contracts-toolbar";
 import styles from "./contracts-page.module.scss";
 
 export function ContractsPageWidget() {
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState<ContractStatusFilter>("ALL");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -56,7 +57,7 @@ export function ContractsPageWidget() {
             contract.supplierName.toLowerCase().includes(normalizedSearch);
 
           const matchesStatus =
-            status === "all" || getContractStatus(contract.endDate) === status;
+            status === "ALL" || getContractStatus(contract.endDate) === status;
 
           return matchesSearch && matchesStatus;
         });
@@ -147,6 +148,20 @@ export function ContractsPageWidget() {
       prev.includes(contractId)
         ? prev.filter((id) => id !== contractId)
         : [...prev, contractId],
+    );
+  }
+
+  function handleToggleAllContracts(contracts: Contract[]) {
+    const contractIds = contracts.map((contract) => contract.id);
+
+    const allSelected = contractIds.every((id) =>
+      selectedContractIds.includes(id),
+    );
+
+    setSelectedContractIds((prev) =>
+      allSelected
+        ? prev.filter((id) => !contractIds.includes(id))
+        : [...new Set([...prev, ...contractIds])],
     );
   }
 
@@ -274,6 +289,7 @@ export function ContractsPageWidget() {
             groups={filteredGroups}
             selectedContractIds={selectedContractIds}
             onToggleContract={handleToggleContract}
+            onToggleAllContracts={handleToggleAllContracts}
             onOpenContract={handleOpenContract}
             onAddSingleContract={handleAddSingleContract}
           />

@@ -1,4 +1,5 @@
-export interface ContractFilters {
-  search: string;
-  currency: string;
-}
+export type ContractStatusFilter =
+  | "ALL"
+  | "ACTIVE"
+  | "EXPIRING_SOON"
+  | "EXPIRED";

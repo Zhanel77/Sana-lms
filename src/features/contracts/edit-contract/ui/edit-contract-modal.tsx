@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { EditContractForm } from "./edit-contract-form";
 import type { Contract } from "@/entities/contract/model/contract.types";
+import { DeleteContractDialog } from "@/features/contracts/delete-contract/ui/delete-contract-dialog";
 import styles from "@/features/contracts/create-contract/ui/create-contract-modal.module.scss";
 
 interface Props {
@@ -20,6 +21,9 @@ export function EditContractModal({
   onUpdated,
   onDelete,
 }: Props) {
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [contractToDeleteId, setContractToDeleteId] = useState<string | null>(null);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -59,10 +63,29 @@ export function EditContractModal({
             contract={contract}
             onCancel={onClose}
             onSuccess={onUpdated}
-            onDelete={onDelete}
+            onRequestDelete={(contractId) => {
+              setContractToDeleteId(contractId);
+              setIsDeleteDialogOpen(true);
+            }}
           />
         </div>
       </div>
+
+      <DeleteContractDialog
+        isOpen={isDeleteDialogOpen}
+        onClose={() => {
+          setIsDeleteDialogOpen(false);
+          setContractToDeleteId(null);
+        }}
+        onConfirm={() => {
+          if (!contractToDeleteId) return;
+
+          onDelete?.(contractToDeleteId);
+          setIsDeleteDialogOpen(false);
+          setContractToDeleteId(null);
+          onClose();
+        }}
+      />
     </>
   );
 }

@@ -2,6 +2,10 @@
 
 import { useMemo, useState } from "react";
 import styles from "./create-contract-modal.module.scss";
+import {
+  AmendmentModal,
+  type AmendmentFormValues,
+} from "@/features/contracts/amendment-form/ui/amendment-form-modal";
 
 export interface Amendment {
   id: string;
@@ -50,9 +54,9 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
     contractNumber: "",
     signedAt: "",
     endDate: "",
-    vatPercent: 0,
-    amountKzt: 0,
-    foreignAmount: 0,
+    vatPercent: "",
+    amountKzt: "",
+    foreignAmount: "",
     foreignCurrency: "",
   });
 
@@ -66,7 +70,7 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
     {},
   );
 
-  function handleChange(key: string, value: string | number) {
+  function handleChange(key: string, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
@@ -78,15 +82,75 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
     return hasError ? `${styles.select} ${styles.inputError}` : styles.select;
   }
 
+  function sanitizeDecimalInput(value: string) {
+    return value.replace(/[^0-9.,]/g, "");
+  }
+
+  function isPositiveNumber(value: string) {
+    return /^\d+([.,]\d+)?$/.test(value.trim());
+  }
+
+  function toNumber(value: string) {
+    return Number(value.replace(",", "."));
+  }
+
   function validate() {
     const newErrors: Record<string, string> = {};
 
-    if (!form.supplierId) newErrors.supplierId = "Выберите поставщика";
-    if (!form.contractNumber) newErrors.contractNumber = "Введите номер договора";
-    if (!form.signedAt) newErrors.signedAt = "Выберите дату подписания";
-    if (!form.endDate) newErrors.endDate = "Выберите дату истечения";
-    if (!form.amountKzt || form.amountKzt <= 0) {
+    if (!form.supplierId.trim()) {
+      newErrors.supplierId = "Выберите поставщика";
+    }
+
+    if (!form.contractNumber.trim()) {
+      newErrors.contractNumber = "Введите номер договора";
+    }
+
+    if (!form.signedAt.trim()) {
+      newErrors.signedAt = "Выберите дату подписания";
+    }
+
+    if (!form.endDate.trim()) {
+      newErrors.endDate = "Выберите дату истечения";
+    }
+
+    if (!form.vatPercent.trim()) {
+      newErrors.vatPercent = "Введите процент НДС";
+    } else if (!isPositiveNumber(form.vatPercent)) {
+      newErrors.vatPercent = "Введите корректный процент НДС";
+    } else {
+      const vatPercent = toNumber(form.vatPercent);
+
+      if (Number.isNaN(vatPercent) || vatPercent < 0) {
+        newErrors.vatPercent = "Введите корректный процент НДС";
+      }
+    }
+
+    if (!form.amountKzt.trim()) {
       newErrors.amountKzt = "Введите сумму договора";
+    } else if (!isPositiveNumber(form.amountKzt)) {
+      newErrors.amountKzt = "Введите только положительное число";
+    } else {
+      const amount = toNumber(form.amountKzt);
+
+      if (Number.isNaN(amount) || amount <= 0) {
+        newErrors.amountKzt = "Сумма должна быть больше 0";
+      }
+    }
+
+    if (form.foreignAmount.trim()) {
+      if (!isPositiveNumber(form.foreignAmount)) {
+        newErrors.foreignAmount = "Введите корректную сумму";
+      } else {
+        const foreignAmount = toNumber(form.foreignAmount);
+
+        if (Number.isNaN(foreignAmount) || foreignAmount <= 0) {
+          newErrors.foreignAmount = "Сумма должна быть больше 0";
+        }
+      }
+    }
+
+    if (form.foreignAmount.trim() && !form.foreignCurrency.trim()) {
+      newErrors.foreignCurrency = "Укажите валюту";
     }
 
     if (form.signedAt && form.endDate) {
@@ -115,8 +179,11 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
 
     if (!amendmentDraft.amount.trim()) {
       newErrors.amount = "Введите сумму";
+    } else if (!isPositiveNumber(amendmentDraft.amount)) {
+      newErrors.amount = "Введите только положительное число";
     } else {
-      const amount = Number(amendmentDraft.amount);
+      const amount = toNumber(amendmentDraft.amount);
+
       if (Number.isNaN(amount) || amount <= 0) {
         newErrors.amount = "Сумма должна быть больше 0";
       }
@@ -135,7 +202,7 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
       id: crypto.randomUUID(),
       number: amendmentDraft.number.trim(),
       date: amendmentDraft.date,
-      amountKzt: Number(amendmentDraft.amount),
+      amountKzt: toNumber(amendmentDraft.amount),
       fileName: amendmentDraft.fileName?.trim() || null,
     };
 
@@ -153,14 +220,23 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
     if (!validate()) return;
 
     onSubmit({
-      ...form,
+      supplierId: form.supplierId,
+      contractNumber: form.contractNumber.trim(),
+      signedAt: form.signedAt,
+      endDate: form.endDate,
+      vatPercent: toNumber(form.vatPercent || "0"),
+      amountKzt: toNumber(form.amountKzt),
+      foreignAmount: form.foreignAmount.trim()
+        ? toNumber(form.foreignAmount)
+        : undefined,
+      foreignCurrency: form.foreignCurrency.trim() || undefined,
       file,
       amendments,
     });
   }
 
   const total = useMemo(() => {
-    const baseAmount = Number(form.amountKzt) || 0;
+    const baseAmount = toNumber(form.amountKzt || "0") || 0;
     const amendmentsTotal = amendments.reduce(
       (sum, item) => sum + item.amountKzt,
       0,
@@ -230,22 +306,29 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
         <div className={styles.field}>
           <label className={styles.label}>Процент НДС (Нет НДС - 0)</label>
           <input
-            type="number"
-            className={styles.input}
+            type="text"
+            className={getFieldClass(errors.vatPercent)}
             placeholder="Введите процент НДС"
             value={form.vatPercent}
-            onChange={(e) => handleChange("vatPercent", Number(e.target.value))}
+            onChange={(e) =>
+              handleChange("vatPercent", sanitizeDecimalInput(e.target.value))
+            }
           />
+          {errors.vatPercent && (
+            <span className={styles.errorText}>{errors.vatPercent}</span>
+          )}
         </div>
 
         <div className={styles.field}>
           <label className={styles.label}>Сумма договора *</label>
           <input
-            type="number"
+            type="text"
             className={getFieldClass(errors.amountKzt)}
             placeholder="Введите сумму"
-            value={form.amountKzt || ""}
-            onChange={(e) => handleChange("amountKzt", Number(e.target.value))}
+            value={form.amountKzt}
+            onChange={(e) =>
+              handleChange("amountKzt", sanitizeDecimalInput(e.target.value))
+            }
           />
           {errors.amountKzt && (
             <span className={styles.errorText}>{errors.amountKzt}</span>
@@ -255,14 +338,17 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
         <div className={styles.field}>
           <label className={styles.label}>Сумма договора в иностранной валюте</label>
           <input
-            type="number"
-            className={styles.input}
+            type="text"
+            className={getFieldClass(errors.foreignAmount)}
             placeholder="Введите сумму"
-            value={form.foreignAmount || ""}
+            value={form.foreignAmount}
             onChange={(e) =>
-              handleChange("foreignAmount", Number(e.target.value))
+              handleChange("foreignAmount", sanitizeDecimalInput(e.target.value))
             }
           />
+          {errors.foreignAmount && (
+            <span className={styles.errorText}>{errors.foreignAmount}</span>
+          )}
         </div>
 
         <div className={styles.field}>
@@ -270,13 +356,16 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
             Введите иностранную валюту (ISO 4217)
           </label>
           <input
-            className={`${styles.input} ${styles.uppercase}`}
+            className={getFieldClass(errors.foreignCurrency)}
             placeholder="3-х буквенный код валюты"
             value={form.foreignCurrency}
             onChange={(e) =>
               handleChange("foreignCurrency", e.target.value.toUpperCase())
             }
           />
+          {errors.foreignCurrency && (
+            <span className={styles.errorText}>{errors.foreignCurrency}</span>
+          )}
         </div>
 
         <div className={styles.field}>
@@ -298,41 +387,44 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
         </button>
 
         {amendments.length > 0 ? (
-          <div className={styles.amendmentsList}>
+          <div className={styles.amendmentsSection}>
             {amendments.map((item) => (
-              <div key={item.id} className={styles.amendmentCard}>
-                <div className={styles.amendmentInfo}>
-                  <div className={styles.amendmentTitle}>
-                    Доп. соглашение {item.number} {formatDisplayDate(item.date)}
-                  </div>
-                  <div className={styles.amendmentAmount}>
-                    {formatMoney(item.amountKzt)}
-                  </div>
+              <div key={item.id} className={styles.amendmentItem}>
+                <div className={styles.amendmentTitle}>
+                  Доп. соглашение {item.number} {formatDisplayDate(item.date)}
                 </div>
-
-                <button
-                  type="button"
-                  className={styles.deleteTextButton}
-                  onClick={() => handleDeleteAmendment(item.id)}
-                >
-                  Удалить
-                </button>
+                <div className={styles.amendmentAmount}>
+                  {formatMoney(item.amountKzt)}
+                </div>
               </div>
             ))}
-          </div>
-        ) : null}
 
-        <div className={styles.summary}>
-          <div className={styles.summaryText}>
-            <span className={styles.summaryTitle}>Сумма договора</span>
-            <span className={styles.summarySubtitle}>С доп. соглашением</span>
-          </div>
+            <div className={styles.summary}>
+              <div className={styles.summaryText}>
+                <span className={styles.summaryTitle}>Сумма договора</span>
+                <span className={styles.summarySubtitle}>С доп. соглашением</span>
+              </div>
 
-          <div className={styles.summaryAmount}>{formatMoney(total)}</div>
-        </div>
+              <div className={styles.summaryAmount}>{formatMoney(total)}</div>
+            </div>
+          </div>
+        ) : (
+          <div className={styles.summary}>
+            <div className={styles.summaryText}>
+              <span className={styles.summaryTitle}>Сумма договора</span>
+              <span className={styles.summarySubtitle}>С доп. соглашением</span>
+            </div>
+
+            <div className={styles.summaryAmount}>{formatMoney(total)}</div>
+          </div>
+        )}
 
         <div className={styles.footer}>
-          <button type="button" className={styles.textButton} onClick={onCancel}>
+          <button
+            type="button"
+            className={styles.textButton}
+            onClick={onCancel}
+          >
             Отмена
           </button>
 
@@ -346,139 +438,26 @@ export function CreateContractForm({ onSubmit, onCancel }: Props) {
         </div>
       </div>
 
-      {isAmendmentModalOpen ? (
-        <>
-          <div
-            className={styles.innerOverlay}
-            onClick={() => setIsAmendmentModalOpen(false)}
-          />
+        <AmendmentModal
+          isOpen={isAmendmentModalOpen}
+          title="Добавить доп. соглашение"
+          submitText="Добавить"
+          onClose={() => setIsAmendmentModalOpen(false)}
+          onSubmit={(values: AmendmentFormValues) => {
+            setAmendments((prev) => [
+              ...prev,
+              {
+                id: crypto.randomUUID(),
+                number: values.number.trim(),
+                date: values.date,
+                amountKzt: Number(values.amount.replace(",", ".")),
+                fileName: values.fileName || null,
+              },
+            ]);
 
-          <div className={styles.innerLayer}>
-            <div
-              className={styles.innerModal}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className={styles.headerRow}>
-                <h2 className={styles.modalTitle}>Добавить доп. соглашение</h2>
-
-                <button
-                  type="button"
-                  onClick={() => setIsAmendmentModalOpen(false)}
-                  className={styles.closeButton}
-                  aria-label="Закрыть"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className={styles.body}>
-                <div className={styles.field}>
-                  <label className={styles.label}>Номер соглашения *</label>
-                  <input
-                    className={getFieldClass(amendmentErrors.number)}
-                    placeholder="Номер"
-                    value={amendmentDraft.number}
-                    onChange={(e) =>
-                      setAmendmentDraft((prev) => ({
-                        ...prev,
-                        number: e.target.value,
-                      }))
-                    }
-                  />
-                  {amendmentErrors.number ? (
-                    <span className={styles.errorText}>
-                      {amendmentErrors.number}
-                    </span>
-                  ) : null}
-                </div>
-
-                <div className={styles.field}>
-                  <label className={styles.label}>Дата подписания *</label>
-                  <input
-                    type="date"
-                    className={getFieldClass(amendmentErrors.date)}
-                    value={amendmentDraft.date}
-                    onChange={(e) =>
-                      setAmendmentDraft((prev) => ({
-                        ...prev,
-                        date: e.target.value,
-                      }))
-                    }
-                  />
-                  {amendmentErrors.date ? (
-                    <span className={styles.errorText}>
-                      {amendmentErrors.date}
-                    </span>
-                  ) : null}
-                </div>
-
-                <div className={styles.field}>
-                  <label className={styles.label}>Сумма соглашения *</label>
-                  <input
-                    type="number"
-                    className={getFieldClass(amendmentErrors.amount)}
-                    placeholder="Введите сумму"
-                    value={amendmentDraft.amount}
-                    onChange={(e) =>
-                      setAmendmentDraft((prev) => ({
-                        ...prev,
-                        amount: e.target.value,
-                      }))
-                    }
-                  />
-                  {amendmentErrors.amount ? (
-                    <span className={styles.errorText}>
-                      {amendmentErrors.amount}
-                    </span>
-                  ) : null}
-                </div>
-
-                <div className={styles.field}>
-                  <label className={styles.label}>Загрузить файл договора</label>
-
-                  <input
-                    type="file"
-                    className={styles.fileInput}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-
-                      setAmendmentDraft((prev) => ({
-                        ...prev,
-                        fileName: file ? file.name : "",
-                        file: file || null, 
-                      }));
-                    }}
-                  />
-
-                  {amendmentDraft.fileName && (
-                    <div className={styles.fileName}>
-                      {amendmentDraft.fileName}
-                    </div>
-                  )}
-                </div>
-
-                <div className={styles.footer}>
-                  <button
-                    type="button"
-                    className={styles.textButton}
-                    onClick={() => setIsAmendmentModalOpen(false)}
-                  >
-                    Отмена
-                  </button>
-
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={handleAddAmendment}
-                  >
-                    Добавить
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      ) : null}
+            setIsAmendmentModalOpen(false);
+          }}
+        />
     </>
   );
 }
