@@ -217,7 +217,6 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
     const shared = {
       active,
       color: "primary" as const,
-      key: item.href,
       label: item.label,
       leftSection: (
         <ThemeIcon color={active ? "primary" : "gray"} size={28} variant="transparent">
@@ -229,9 +228,9 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
     };
 
     return item.mock ? (
-      <NavLink {...shared} component="button" />
+      <NavLink key={item.href} {...shared} component="button" />
     ) : (
-      <NavLink {...shared} component={Link} href={item.href} />
+      <NavLink key={item.href} {...shared} component={Link} href={item.href} />
     );
   };
 
