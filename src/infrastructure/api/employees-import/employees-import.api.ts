@@ -10,7 +10,33 @@ export type ImportEmployeesResponse = {
   message: string;
 };
 
-type ApiErrorPayload = {  
+export type UploadEmployeeRow = {
+  birth_date?: string | null;
+  department?: string | null;
+  direction?: string | null;
+  dzo_id: string;
+  email: string;
+  errors: string[];
+  full_name: string;
+  include: boolean;
+  internal_phone?: string | null;
+  is_valid: boolean;
+  position?: string | null;
+  row_number: number;
+  short_name?: string | null;
+  user_id?: string | null;
+};
+
+export type UploadEmployeesResponse = {
+  errors: string[];
+  invalid_rows: number;
+  is_valid: boolean;
+  rows: UploadEmployeeRow[];
+  total_rows: number;
+  valid_rows: number;
+};
+
+type ApiErrorPayload = {
   code?: string;
   details?: unknown;
   message?: string;
@@ -68,11 +94,24 @@ async function parseResponsePayload(response: Response): Promise<unknown> {
   }
 }
 
-export async function importEmployeesFile(
+async function buildEmployeeImportBody(
   file: File,
-): Promise<ImportEmployeesResponse> {
-  const session = await getSession();
+  selectedRows?: number[],
+): Promise<string> {
   const fileData = arrayBufferToBase64(await file.arrayBuffer());
+
+  return JSON.stringify({
+    file_data: fileData,
+    file_name: file.name,
+    selected_rows: selectedRows,
+  });
+}
+
+async function requestEmployeesEndpoint<T>(
+  path: "/employees/import" | "/employees/upload",
+  body: string,
+): Promise<T> {
+  const session = await getSession();
   const headers = new Headers({
     "Content-Type": "application/json",
   });
@@ -81,11 +120,8 @@ export async function importEmployeesFile(
     headers.set("Authorization", `Bearer ${session.accessToken}`);
   }
 
-  const response = await fetch(`${encoreApiUrl}/employees/import`, {
-    body: JSON.stringify({
-      file_data: fileData,
-      file_name: file.name,
-    }),
+  const response = await fetch(`${encoreApiUrl}${path}`, {
+    body,
     cache: "no-store",
     headers,
     method: "POST",
@@ -100,5 +136,24 @@ export async function importEmployeesFile(
     );
   }
 
-  return payload as ImportEmployeesResponse;
+  return payload as T;
+}
+
+export async function uploadEmployeesFile(
+  file: File,
+): Promise<UploadEmployeesResponse> {
+  return requestEmployeesEndpoint<UploadEmployeesResponse>(
+    "/employees/upload",
+    await buildEmployeeImportBody(file),
+  );
+}
+
+export async function importEmployeesFile(
+  file: File,
+  selectedRows: number[],
+): Promise<ImportEmployeesResponse> {
+  return requestEmployeesEndpoint<ImportEmployeesResponse>(
+    "/employees/import",
+    await buildEmployeeImportBody(file, selectedRows),
+  );
 }

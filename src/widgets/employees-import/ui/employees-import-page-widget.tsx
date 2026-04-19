@@ -1,6 +1,15 @@
 "use client";
 
-import { Paper, Stack, Text, Title } from "@mantine/core";
+import {
+  Badge,
+  Checkbox,
+  Group,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+} from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useState } from "react";
 
@@ -9,8 +18,12 @@ import {
   EmployeeImportError,
   importEmployeesFile,
   type ImportEmployeesResponse,
+  type UploadEmployeesResponse,
+  type UploadEmployeeRow,
+  uploadEmployeesFile,
 } from "@/infrastructure/api/employees-import/employees-import.api";
 import { AppButton } from "@/shared/ui/app-button";
+import { AppTable } from "@/shared/ui/app-table";
 import { PageHeader } from "@/shared/ui/page-header";
 
 function validateImportFile(file: File): string | null {
@@ -28,29 +41,79 @@ function validateImportFile(file: File): string | null {
 export function EmployeesImportPageWidget() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [uploadResult, setUploadResult] =
+    useState<UploadEmployeesResponse | null>(null);
   const [importResult, setImportResult] =
     useState<ImportEmployeesResponse | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [selectedRows, setSelectedRows] = useState<number[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+
+  const validRows = uploadResult?.rows.filter((row) => row.is_valid) ?? [];
+  const invalidRows = uploadResult?.rows.filter((row) => !row.is_valid) ?? [];
 
   function handleFileSelect(file: File) {
     const validationError = validateImportFile(file);
 
     setSelectedFile(validationError ? null : file);
     setFileError(validationError);
-    setImportError(null);
+    setUploadResult(null);
     setImportResult(null);
+    setImportError(null);
+    setSelectedRows([]);
   }
 
   function handleFileReset() {
     setSelectedFile(null);
     setFileError(null);
-    setImportError(null);
+    setUploadResult(null);
     setImportResult(null);
+    setImportError(null);
+    setSelectedRows([]);
+  }
+
+  async function handleUpload() {
+    if (!selectedFile) {
+      return;
+    }
+
+    setIsUploading(true);
+    setUploadResult(null);
+    setImportResult(null);
+    setImportError(null);
+
+    try {
+      const result = await uploadEmployeesFile(selectedFile);
+
+      setUploadResult(result);
+      setSelectedRows(
+        result.rows
+          .filter((row) => row.is_valid && row.include)
+          .map((row) => row.row_number),
+      );
+      notifications.show({
+        color: result.invalid_rows > 0 ? "yellow" : "green",
+        message: `${result.valid_rows} valid, ${result.invalid_rows} invalid`,
+        title: "File checked",
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "File check failed.";
+
+      setImportError(message);
+      notifications.show({
+        color: "red",
+        message,
+        title: "File check failed",
+      });
+    } finally {
+      setIsUploading(false);
+    }
   }
 
   async function handleImport() {
-    if (!selectedFile) {
+    if (!selectedFile || selectedRows.length === 0) {
       return;
     }
 
@@ -59,7 +122,7 @@ export function EmployeesImportPageWidget() {
     setImportError(null);
 
     try {
-      const result = await importEmployeesFile(selectedFile);
+      const result = await importEmployeesFile(selectedFile, selectedRows);
 
       setImportResult(result);
       notifications.show({
@@ -84,17 +147,35 @@ export function EmployeesImportPageWidget() {
     }
   }
 
+  function handleRowToggle(rowNumber: number, checked: boolean) {
+    setSelectedRows((current) =>
+      checked
+        ? [...current, rowNumber]
+        : current.filter((item) => item !== rowNumber),
+    );
+  }
+
   return (
     <Stack gap="lg" maw={1200} mx="auto">
       <PageHeader
         actions={
-          <AppButton
-            disabled={!selectedFile || Boolean(fileError)}
-            loading={isImporting}
-            onClick={handleImport}
-          >
-            Import employees
-          </AppButton>
+          <Group gap="sm">
+            <AppButton
+              disabled={!selectedFile || Boolean(fileError)}
+              loading={isUploading}
+              onClick={handleUpload}
+              variant="light"
+            >
+              Check file
+            </AppButton>
+            <AppButton
+              disabled={!uploadResult || selectedRows.length === 0}
+              loading={isImporting}
+              onClick={handleImport}
+            >
+              Import selected
+            </AppButton>
+          </Group>
         }
         description="Upload an .xlsx file to import employees into the LMS."
         documentTitle="Employee import"
@@ -111,8 +192,43 @@ export function EmployeesImportPageWidget() {
       </Paper>
 
       <Paper p="md">
-        <Stack gap={4}>
-          <Title order={4}>Import result</Title>
+        <Stack gap="md">
+          <Group justify="space-between">
+            <Title order={4}>Import result</Title>
+            {uploadResult ? (
+              <Badge color={uploadResult.is_valid ? "green" : "yellow"} variant="light">
+                {uploadResult.is_valid ? "Ready" : "Has errors"}
+              </Badge>
+            ) : null}
+          </Group>
+
+          {uploadResult ? (
+            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+              <Paper p="sm" withBorder>
+                <Text c="dimmed" size="sm">
+                  Total rows
+                </Text>
+                <Text fw={700}>{uploadResult.total_rows}</Text>
+              </Paper>
+              <Paper p="sm" withBorder>
+                <Text c="dimmed" size="sm">
+                  Valid rows
+                </Text>
+                <Text c="green" fw={700}>
+                  {uploadResult.valid_rows}
+                </Text>
+              </Paper>
+              <Paper p="sm" withBorder>
+                <Text c="dimmed" size="sm">
+                  Invalid rows
+                </Text>
+                <Text c={uploadResult.invalid_rows > 0 ? "red" : "green"} fw={700}>
+                  {uploadResult.invalid_rows}
+                </Text>
+              </Paper>
+            </SimpleGrid>
+          ) : null}
+
           {importResult ? (
             <>
               <Text fw={700}>{importResult.message}</Text>
@@ -124,11 +240,107 @@ export function EmployeesImportPageWidget() {
             <Text c="red" fw={500}>
               {importError}
             </Text>
+          ) : uploadResult ? (
+            <Text c="dimmed">
+              Select valid rows and import them into employees.
+            </Text>
           ) : (
             <Text c="dimmed">
-              Import results will appear here after the file is sent.
+              Check a file to see valid rows and row-level errors.
             </Text>
           )}
+
+          {validRows.length > 0 ? (
+            <Stack gap="xs">
+              <Title order={5}>Valid employees</Title>
+              <AppTable<UploadEmployeeRow>
+                columns={[
+                  {
+                    key: "include",
+                    label: "",
+                    render: (row) => (
+                      <Checkbox
+                        checked={selectedRows.includes(row.row_number)}
+                        onChange={(event) =>
+                          handleRowToggle(
+                            row.row_number,
+                            event.currentTarget.checked,
+                          )
+                        }
+                      />
+                    ),
+                    width: 48,
+                  },
+                  {
+                    key: "row",
+                    label: "Row",
+                    render: (row) => row.row_number,
+                    width: 72,
+                  },
+                  {
+                    key: "name",
+                    label: "Name",
+                    render: (row) => row.full_name,
+                  },
+                  {
+                    key: "email",
+                    label: "Email",
+                    render: (row) => row.email,
+                  },
+                  {
+                    key: "position",
+                    label: "Position",
+                    render: (row) => row.position ?? "-",
+                  },
+                ]}
+                data={validRows}
+                emptyMessage="No valid employees found."
+                rowKey={(row) => row.row_number}
+              />
+            </Stack>
+          ) : null}
+
+          {invalidRows.length > 0 ? (
+            <Stack gap="xs">
+              <Title order={5}>Rows with errors</Title>
+              <AppTable<UploadEmployeeRow>
+                columns={[
+                  {
+                    key: "row",
+                    label: "Row",
+                    render: (row) => row.row_number,
+                    width: 72,
+                  },
+                  {
+                    key: "name",
+                    label: "Name",
+                    render: (row) => row.full_name || "-",
+                  },
+                  {
+                    key: "email",
+                    label: "Email",
+                    render: (row) => row.email || "-",
+                  },
+                  {
+                    key: "errors",
+                    label: "Errors",
+                    render: (row) => (
+                      <Stack gap={2}>
+                        {row.errors.map((error) => (
+                          <Text c="red" key={error} size="sm">
+                            {error}
+                          </Text>
+                        ))}
+                      </Stack>
+                    ),
+                  },
+                ]}
+                data={invalidRows}
+                emptyMessage="No invalid rows found."
+                rowKey={(row) => row.row_number}
+              />
+            </Stack>
+          ) : null}
         </Stack>
       </Paper>
     </Stack>
