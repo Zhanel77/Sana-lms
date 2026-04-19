@@ -1,14 +1,16 @@
 "use client";
 
 import {
+  Box,
   Group,
-  Paper,
   Stack,
   Text,
   ThemeIcon,
   VisuallyHidden,
+  rem,
 } from "@mantine/core";
-import { IconAlertCircle, IconFileSpreadsheet, IconUpload } from "@tabler/icons-react";
+import { IconAlertCircle, IconFileSpreadsheet, IconUpload, IconX } from "@tabler/icons-react";
+import type { ChangeEvent, DragEvent } from "react";
 import { useRef, useState } from "react";
 
 import { AppButton } from "@/shared/ui/app-button";
@@ -27,81 +29,117 @@ export function EmployeeImportDropzone({
   selectedFile,
 }: EmployeeImportDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [dragActive, setDragActive] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
-  function handleFileSelect(file?: File | null) {
+  function handleFileSelect(file?: File) {
     if (file) {
       onFileSelect(file);
     }
   }
 
+  function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
+    handleFileSelect(event.currentTarget.files?.[0]);
+    event.currentTarget.value = "";
+  }
+
+  function handleDragOver(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(true);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+    handleFileSelect(event.dataTransfer.files?.[0]);
+  }
+
   return (
     <Stack gap="md">
-      <Paper
-        bd={dragActive ? "2px solid var(--mantine-color-brand-6)" : "1px dashed var(--mantine-color-gray-4)"}
-        p="xl"
-        radius="md"
-        onDragEnter={(event) => {
-          event.preventDefault();
-          setDragActive(true);
-        }}
-        onDragLeave={(event) => {
-          event.preventDefault();
-          setDragActive(false);
-        }}
-        onDragOver={(event) => {
-          event.preventDefault();
-          setDragActive(true);
-        }}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragActive(false);
-          handleFileSelect(event.dataTransfer.files.item(0));
+      <Box
+        onClick={() => inputRef.current?.click()}
+        onDragLeave={handleDragLeave}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+        style={{
+          alignItems: "center",
+          background: isDragging ? "#F1F3FF" : "#FFFFFF",
+          border: `1.5px dashed ${error ? "#FA5252" : "#3747C5"}`,
+          borderRadius: 8,
+          cursor: "pointer",
+          display: "flex",
+          justifyContent: "center",
+          minHeight: rem(260),
+          padding: rem(24),
+          textAlign: "center",
         }}
       >
         <Stack align="center" gap="sm">
-          <ThemeIcon color={error ? "red" : "brand"} radius="xl" size={56} variant="light">
+          <ThemeIcon color={error ? "red" : "indigo"} radius="xl" size={56} variant="light">
             {error ? <IconAlertCircle size={28} /> : <IconUpload size={28} />}
           </ThemeIcon>
           <Stack align="center" gap={4}>
-            <Text fw={700}>Drag and drop an Excel file here</Text>
-            <Text c="dimmed" size="sm" ta="center">
-              Only .xlsx files are supported for employee import.
+            <Text fw={700}>Загрузите таблицу сотрудников</Text>
+            <Text c="dimmed" maw={560} size="sm" ta="center">
+              Перетащите .xlsx файл сюда или выберите его на компьютере.
             </Text>
           </Stack>
-          <AppButton onClick={() => inputRef.current?.click()} variant="light">
-            Choose file
+          <AppButton
+            color="indigo"
+            onClick={(event) => {
+              event.stopPropagation();
+              inputRef.current?.click();
+            }}
+            variant="light"
+          >
+            Выбрать файл
           </AppButton>
           <VisuallyHidden>
             <input
               accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              onChange={(event) => handleFileSelect(event.currentTarget.files?.item(0))}
+              onChange={handleInputChange}
               ref={inputRef}
               type="file"
             />
           </VisuallyHidden>
         </Stack>
-      </Paper>
+      </Box>
 
       {selectedFile ? (
-        <Paper p="md" radius="md" withBorder>
-          <Group justify="space-between" wrap="wrap">
-            <Group gap="sm">
-              <ThemeIcon color="green" radius="xl" variant="light">
-                <IconFileSpreadsheet size={18} />
-              </ThemeIcon>
-              <Stack gap={0}>
-                <Text fw={700}>{selectedFile.name}</Text>
-                <Text c="dimmed" size="sm">
-                  {(selectedFile.size / 1024).toFixed(1)} KB
-                </Text>
-              </Stack>
-            </Group>
-            <AppButton onClick={onFileReset} size="xs" variant="subtle">
-              Remove
-            </AppButton>
+        <Group
+          justify="space-between"
+          p="md"
+          style={{
+            border: "1px solid #E2E8F0",
+            borderRadius: 8,
+          }}
+          wrap="wrap"
+        >
+          <Group gap="sm">
+            <ThemeIcon color="green" radius="xl" size={40} variant="light">
+              <IconFileSpreadsheet size={20} />
+            </ThemeIcon>
+            <Stack gap={0}>
+              <Text fw={700}>{selectedFile.name}</Text>
+              <Text c="dimmed" size="sm">
+                {(selectedFile.size / 1024).toFixed(1)} KB
+              </Text>
+            </Stack>
           </Group>
-        </Paper>
+          <AppButton
+            color="red"
+            leftSection={<IconX size={16} />}
+            onClick={onFileReset}
+            size="xs"
+            variant="subtle"
+          >
+            Удалить
+          </AppButton>
+        </Group>
       ) : null}
 
       {error ? (
