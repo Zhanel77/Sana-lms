@@ -1,0 +1,371 @@
+@use "@/shared/style/variables.scss" as *;
+
+.page {
+  min-height: 100vh;
+  background: var(--ink-0);
+  padding: 20px 20px 28px;
+}
+
+.container {
+  max-width: 1060px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-text-black);
+}
+
+.description {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.deleteButton {
+  height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-error);
+  align-items: center;
+  display: flex;
+  padding: 0 20px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.addButton {
+  height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-primary);
+  padding: 0 20px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.addButton:hover {
+  background: var(--color-primary-hover);
+}
+
+.toolbar {
+  background: #fff;
+  border-radius: 18px;
+  padding: 12px 16px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+}
+
+.toolbarRow {
+  display: flex;
+  gap: 10px;
+}
+
+.searchBox {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+}
+
+.searchInput {
+  width: 100%;
+  height: 30px;
+  border: 1px solid var(--ink-3);
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 34px 0 12px;
+  font-size: 13px;
+  color: #344054;
+  outline: none;
+
+  &::placeholder {
+    color: var(--ink-3);
+  }
+}
+
+.searchIcon {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.select {
+  height: 30px;
+  min-width: 170px;
+  border: 1px solid var(--ink-3);
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  outline: none;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.groupCard {
+  background: #fff;
+  border-radius: 20px;
+  padding: 14px 16px 12px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+}
+
+.groupHeader {
+  border-bottom: 1px solid var(--ink-1);
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-black);
+}
+
+.empty {
+  border-radius: 18px;
+  background: #fff;
+  padding: 24px 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.tableWrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.tableHeadRow {
+  border-bottom: 1px solid var(--ink-1);
+
+  th {
+    padding: 10px 8px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+}
+
+.checkboxCell {
+  width: 30px;
+}
+
+.colNumber {
+  width: 170px;
+}
+
+.colVat {
+  width: 55px;
+}
+
+.colAmount {
+  width: 120px;
+}
+
+.colExtra {
+  width: 120px;
+}
+
+.colSpent {
+  width: 185px;
+}
+
+.colStatus {
+  width: 110px;
+}
+
+.checkbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.row {
+  border-top: 1px solid var(--ink-1);
+}
+
+.selectedRow {
+  background: var(--color-primary-active);
+}
+
+.cell {
+  padding: 8px 8px;
+  font-size: 11px;
+  color: var(--color-text-black);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.numberLink {
+  color: var(--color-text-black);
+  text-decoration: none;
+  font-weight: 500;
+
+  &:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+}
+
+.progressValue {
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--color-text-black);
+  white-space: nowrap;
+}
+
+.progressTrack {
+  width: 140px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ink-2);
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.progressBarActive {
+  background: var(--color-success);
+}
+
+.progressBarExpiring {
+  background: var(--color-warning);
+}
+
+.progressBarExpired {
+  background: var(--color-error);
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 73px;
+  height: 20px;
+  border: 1px solid var(--ink-2);
+  border-radius: 999px;
+  background: #f9fafb;
+  padding: 0 10px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.statusDotActive {
+  background: var(--color-success);
+}
+
+.statusDotExpiring {
+  background: var(--color-warning);
+}
+
+.statusDotExpired {
+  background: var(--color-error);
+}
+
+.numberLinkButton {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 900px) {
+  .page {
+    padding: 16px;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions {
+    justify-content: flex-end;
+  }
+
+  .toolbarRow {
+    flex-direction: column;
+  }
+
+  .searchBox {
+    max-width: 100%;
+  }
+
+  .select {
+    width: 100%;
+  }
+}
