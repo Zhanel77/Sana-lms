@@ -30,17 +30,18 @@ export async function listEmployees(
   const token = await getToken();
   const query = new URLSearchParams();
   if (params.search) query.set("search", params.search);
+  if (params.dzoId) query.set("dzo_id", params.dzoId);
 
   const url = `/employees${query.toString() ? `?${query}` : ""}`;
   const res = await authHttpClient.get<ListEmployeesResponse>(url, token);
-  return res.employees;
+  return res.employees.map(mapEmployee);
 }
 
 // GET /employees/:id
 export async function getEmployee(id: string): Promise<Employee> {
   const token = await getToken();
   const res = await authHttpClient.get<GetEmployeeResponse>(`/employees/${id}`, token);
-  return res.employee;
+  return mapEmployee(res.employee);
 }
 
 // POST /employees/create
@@ -49,15 +50,15 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<Employ
   const res = await authHttpClient.post<GetEmployeeResponse>("/employees/create", token, {
     dzo_id: input.dzoId,
     full_name: input.fullName,
-    short_name: input.shortName,
+    short_name: input.shortName ?? null,
     email: input.email,
     position: input.positionId,
-    department: input.department,
-    direction: input.direction,
-    internal_phone: input.internalPhone,
-    birth_date: input.birthDate,
+    department: input.department ?? null,
+    direction: input.direction ?? null,
+    internal_phone: input.internalPhone ?? null,
+    birth_date: input.birthDate ?? null,
   });
-  return res.employee;
+  return mapEmployee(res.employee);
 }
 
 // PATCH /employees/:id
@@ -67,18 +68,18 @@ export async function updateEmployee(
 ): Promise<Employee> {
   const token = await getToken();
   const res = await authHttpClient.patch<GetEmployeeResponse>(`/employees/${id}`, token, {
-    dzo_id: input.dzoId,
-    full_name: input.fullName,
-    short_name: input.shortName,
-    email: input.email,
-    position: input.positionId,
-    department: input.department,
-    direction: input.direction,
-    internal_phone: input.internalPhone,
-    birth_date: input.birthDate,
-    is_active: input.isActive,
+    ...(input.dzoId !== undefined && { dzo_id: input.dzoId }),
+    ...(input.fullName !== undefined && { full_name: input.fullName }),
+    ...(input.shortName !== undefined && { short_name: input.shortName }),
+    ...(input.email !== undefined && { email: input.email }),
+    ...(input.positionId !== undefined && { position: input.positionId }),
+    ...(input.department !== undefined && { department: input.department }),
+    ...(input.direction !== undefined && { direction: input.direction }),
+    ...(input.internalPhone !== undefined && { internal_phone: input.internalPhone }),
+    ...(input.birthDate !== undefined && { birth_date: input.birthDate }),
+    ...(input.isActive !== undefined && { is_active: input.isActive }),
   });
-  return res.employee;
+  return mapEmployee(res.employee);
 }
 
 // DELETE /employees/:id
@@ -96,19 +97,19 @@ export async function deleteEmployees(ids: string[]): Promise<void> {
 function mapEmployee(raw: any): Employee {
   return {
     id: raw.id,
-    clientId: raw.client_id,
-    dzoId: raw.dzo_id,
-    dzoName: raw.dzo_id,
+    clientId: raw.client_id ?? "",
+    dzoId: raw.dzo_id ?? "",
+    dzoName: raw.dzo_name ?? raw.dzo_id ?? "",
     positionId: raw.position ?? "",
     positionName: raw.position ?? "",
-    fullName: raw.full_name,
+    fullName: raw.full_name ?? "",
     shortName: raw.short_name ?? null,
     department: raw.department ?? null,
     direction: raw.direction ?? null,
-    email: raw.email,
+    email: raw.email ?? "",
     internalPhone: raw.internal_phone ?? null,
     birthDate: raw.birth_date ?? null,
-    isActive: raw.is_active,
+    isActive: raw.is_active ?? false,
     userId: raw.user_id ?? null,
   };
 }

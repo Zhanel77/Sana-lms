@@ -14,10 +14,15 @@ import { useForm } from "@mantine/form";
 import React, { useEffect, useState } from "react";
 
 import type { CreateEmployeeInput, Employee } from "@/entities/employee/model/employee";
-import { MOCK_DZO_LIST } from "@/shared/lib/mock/dzo.mock";
 import { semanticColors } from "@/shared/theme/tokens";
 
+type DzoSelectOption = {
+  label: string;
+  value: string;
+};
+
 type EmployeeFormModalProps = {
+  dzoOptions: DzoSelectOption[];
   initialValue?: Employee;
   loading: boolean;
   mode: "create" | "edit";
@@ -70,6 +75,7 @@ const inputStyles = {
 } as const;
 
 export function EmployeeFormModal({
+  dzoOptions,
   initialValue,
   loading,
   mode,
@@ -148,8 +154,6 @@ export function EmployeeFormModal({
     form.reset();
   };
 
-  const dzoOptions = MOCK_DZO_LIST.map((d) => ({ label: d.name, value: d.id }));
-
   return (
     <Modal
       centered
@@ -174,8 +178,9 @@ export function EmployeeFormModal({
           <Select
             data={dzoOptions}
             label="ДЗО"
-            placeholder="Выбор ДЗО"
+            placeholder={dzoOptions.length === 0 ? "Загрузка ДЗО..." : "Выбор ДЗО"}
             required
+            disabled={dzoOptions.length === 0}
             styles={inputStyles}
             {...form.getInputProps("dzoId")}
           />

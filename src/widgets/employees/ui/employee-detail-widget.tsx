@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import type { UpdateEmployeeInput } from "@/entities/employee/model/employee";
 import { useEmployee, useUpdateEmployee } from "@/features/employees/model/use-employees";
+import { useDZO } from "@/features/dzo/model/use-dzo";
 import { EmployeeFormModal } from "@/features/employees/ui/employee-form-modal";
 import { ErrorState } from "@/shared/ui/error-state";
 import { semanticColors } from "@/shared/theme/tokens";
@@ -29,7 +30,13 @@ export function EmployeeDetailWidget({ id }: { id: string }) {
   const router = useRouter();
   const employeeQuery = useEmployee(id);
   const updateMutation = useUpdateEmployee();
+  const dzoQuery = useDZO();
   const [editOpened, setEditOpened] = useState(false);
+
+  const dzoFormOptions = (dzoQuery.data ?? []).map((d) => ({
+    label: d.name,
+    value: d.id,
+  }));
 
   const employee = employeeQuery.data;
 
@@ -155,6 +162,7 @@ export function EmployeeDetailWidget({ id }: { id: string }) {
 
       {editOpened && (
         <EmployeeFormModal
+          dzoOptions={dzoFormOptions}
           initialValue={employee}
           loading={updateMutation.isPending}
           mode="edit"

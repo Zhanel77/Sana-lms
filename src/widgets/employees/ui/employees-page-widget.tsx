@@ -38,10 +38,10 @@ import {
   useDeleteEmployees,
   useEmployees,
 } from "@/features/employees/model/use-employees";
+import { useDZO } from "@/features/dzo/model/use-dzo";
 import { DeleteEmployeeModal } from "@/features/employees/ui/delete-employee-modal";
 import { EmployeeFormModal } from "@/features/employees/ui/employee-form-modal";
 import { UploadEmployeesModal } from "@/features/employees/ui/upload-employees-modal";
-import { MOCK_DZO_LIST } from "@/shared/lib/mock/dzo.mock";
 import { PageHeader } from "@/shared/ui/page-header";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
@@ -104,6 +104,7 @@ export function EmployeesPageWidget() {
   const searchParam = debouncedSearch.length >= 3 ? debouncedSearch : undefined;
 
   const employeesQuery = useEmployees({ search: searchParam, dzoId: dzoId ?? undefined });
+  const dzoQuery = useDZO();
   const createMutation = useCreateEmployee();
   const deleteMutation = useDeleteEmployees();
 
@@ -120,6 +121,18 @@ export function EmployeesPageWidget() {
 
   const showSearchHint = search.length > 0 && search.length < 3;
   const hasSelection = selectedIds.size > 0;
+
+  // Реальные ДЗО из API — для фильтра и формы
+  const dzoSelectOptions = [
+    { label: "Все ДЗО", value: "" },
+    ...(dzoQuery.data ?? []).map((d) => ({ label: d.name, value: d.id })),
+  ];
+
+  // Для формы добавления — без "Все ДЗО"
+  const dzoFormOptions = (dzoQuery.data ?? []).map((d) => ({
+    label: d.name,
+    value: d.id,
+  }));
 
   async function handleCreate(values: CreateEmployeeInput) {
     try {
@@ -153,11 +166,6 @@ export function EmployeesPageWidget() {
       title: "Удалено",
     });
   }
-
-  const dzoOptions = [
-    { label: "Все ДЗО", value: "" },
-    ...MOCK_DZO_LIST.map((d) => ({ label: d.name, value: d.id })),
-  ];
 
   const statusOptions = [
     { label: "Все статусы", value: "" },
@@ -281,9 +289,10 @@ export function EmployeesPageWidget() {
             )}
           </Box>
           <Select
-            data={dzoOptions}
+            data={dzoSelectOptions}
             onChange={(v) => setDzoId(v || null)}
             value={dzoId ?? ""}
+            disabled={dzoQuery.isLoading}
             styles={filterSelectStyles}
           />
           <Select
@@ -461,6 +470,7 @@ export function EmployeesPageWidget() {
       )}
 
       <EmployeeFormModal
+        dzoOptions={dzoFormOptions}
         loading={createMutation.isPending}
         mode="create"
         onClose={() => setCreateOpened(false)}

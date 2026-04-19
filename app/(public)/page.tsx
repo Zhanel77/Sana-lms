@@ -13,12 +13,15 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const { data: session, status } = useSession();
   const roles = session?.roles ?? [];
-  const hasPrivateAccess = hasAnyRole(roles, ACCESS_POLICY.pages.organizations);
+  const hasPrivateAccess = hasAnyRole(roles, [
+    ...ACCESS_POLICY.pages.organizations,
+    ...ACCESS_POLICY.pages.employees,
+  ]);
   const primaryRole = getPrimaryRole(roles);
 
   const handleLogin = async () => {
     setLoading(true);
-    await signIn("keycloak", { callbackUrl: "/organizations" });
+    await signIn("keycloak", { callbackUrl: "/employees" });
   };
 
   const handleLogout = async () => {

@@ -17,6 +17,7 @@ export const ACCESS_POLICY = {
   },
   navigation: {
     dashboard: ["SA", "ADM", "HR", "EMP"],
+    dzo: ["SA", "ADM"],
     organizations: ["SA", "ADM"],
     employees: ["SA", "ADM", "HR"],
     suppliers: ["SA", "ADM"],

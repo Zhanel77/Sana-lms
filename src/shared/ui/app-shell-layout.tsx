@@ -18,6 +18,7 @@ import {
 import {
   IconBell,
   IconBuilding,
+  IconBuildingSkyscraper,
   IconCertificate,
   IconChartBar,
   IconChevronRight,
@@ -51,9 +52,16 @@ const ALL_NAV_ITEMS = [
     allowedRoles: ACCESS_POLICY.navigation.dashboard,
   },
   {
-    href: "/organizations",
+    href: "/dzo",
     icon: IconBuilding,
     label: "ДЗО",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.dzo,
+  },
+  {
+    href: "/organizations",
+    icon: IconBuildingSkyscraper,
+    label: "Организации",
     mock: false,
     allowedRoles: ACCESS_POLICY.navigation.organizations,
   },
@@ -310,12 +318,10 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
           padding: `${rem(16)} ${rem(12)}`,
         }}
       >
-        {/* Основные пункты */}
         <Stack gap={2} style={{ flex: 1, overflowY: "auto" }}>
           {visibleNavItems.map(renderNavLink)}
         </Stack>
 
-        {/* Нижняя секция */}
         <Stack gap={2} mt="md">
           <Divider color={semanticColors.primaryMuted} mb={rem(8)} />
           {visibleBottomItems.map((item) => {
@@ -343,7 +349,6 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
             );
           })}
 
-          {/* Профиль */}
           <Divider color={semanticColors.primaryMuted} mt={rem(8)} mb={rem(8)} />
           <UnstyledButton
             style={{ padding: `${rem(8)} ${rem(8)}`, borderRadius: rem(8) }}
