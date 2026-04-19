@@ -237,7 +237,7 @@ export function ContractsPageWidget() {
                       width: 210,
                       background: "#fff",
                       border: "1px solid #E4E7EC",
-                      borderRadius: 12,
+                      borderRadius: 8,
                       boxShadow: "0 12px 32px rgba(16, 24, 40, 0.12)",
                       padding: 8,
                       zIndex: 20,

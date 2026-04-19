@@ -31,7 +31,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
         collapsed: { mobile: !mobileOpened },
         width: 280,
       }}
-      padding="md"
+      padding={0}
     >
       <AppShell.Header px="md">
         <Group h="100%" justify="space-between" wrap="nowrap">

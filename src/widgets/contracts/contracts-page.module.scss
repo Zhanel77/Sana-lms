@@ -1,6 +1,8 @@
+@use "@/shared/style/variables.scss" as *;
+
 .page {
-  min-height: 100%;
-  background: #F8FAFC;
+  min-height: 100vh;
+  background: var(--ink-0);
   padding: 20px 20px 28px;
 }
 
@@ -30,14 +32,14 @@
   font-size: 22px;
   font-weight: 700;
   line-height: 1.1;
-  color: #101828;
+  color: var(--color-text-black);
 }
 
 .description {
   margin: 0;
   font-size: 12px;
   line-height: 18px;
-  color: #667085;
+  color: var(--color-text-muted);
 }
 
 .actions {
@@ -50,8 +52,9 @@
   height: 40px;
   border: none;
   border-radius: 10px;
-  background: #ff5a5f;
-  align-items: left;
+  background: var(--color-error);
+  align-items: center;
+  display: flex;
   padding: 0 20px;
   color: #fff;
   font-size: 14px;
@@ -68,12 +71,16 @@
   height: 40px;
   border: none;
   border-radius: 10px;
-  background: #3f51d7;
+  background: var(--color-primary);
   padding: 0 20px;
   color: #fff;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
+}
+
+.addButton:hover {
+  background: var(--color-primary-hover);
 }
 
 .toolbar {
@@ -97,7 +104,7 @@
 .searchInput {
   width: 100%;
   height: 30px;
-  border: 1px solid #98a2b3;
+  border: 1px solid var(--ink-3);
   border-radius: 10px;
   background: #fff;
   padding: 0 34px 0 12px;
@@ -106,7 +113,7 @@
   outline: none;
 
   &::placeholder {
-    color: #98a2b3;
+    color: var(--ink-3);
   }
 }
 
@@ -116,19 +123,19 @@
   right: 12px;
   transform: translateY(-50%);
   font-size: 13px;
-  color: #667085;
+  color: var(--ink-3);
   pointer-events: none;
 }
 
 .select {
   height: 30px;
   min-width: 170px;
-  border: 1px solid #98a2b3;
+  border: 1px solid var(--ink-3);
   border-radius: 10px;
   background: #fff;
   padding: 0 10px;
   font-size: 13px;
-  color: #667085;
+  color: var(--color-text-muted);
   outline: none;
 }
 
@@ -146,7 +153,7 @@
 }
 
 .groupHeader {
-  border-bottom: 1px solid #d9dee7;
+  border-bottom: 1px solid var(--ink-1);
   padding-bottom: 10px;
   margin-bottom: 8px;
 }
@@ -155,7 +162,7 @@
   margin: 0;
   font-size: 14px;
   font-weight: 700;
-  color: #101828;
+  color: var(--color-text-black);
 }
 
 .empty {
@@ -164,7 +171,7 @@
   padding: 24px 20px;
   text-align: center;
   font-size: 13px;
-  color: #667085;
+  color: var(--color-text-muted);
 }
 
 .tableWrap {
@@ -179,14 +186,14 @@
 }
 
 .tableHeadRow {
-  border-bottom: 1px solid #e4e7ec;
+  border-bottom: 1px solid var(--ink-1);
 
   th {
     padding: 10px 8px;
     text-align: left;
     font-size: 11px;
     font-weight: 600;
-    color: #475467;
+    color: var(--color-text-muted);
     white-space: nowrap;
   }
 }
@@ -223,33 +230,33 @@
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  accent-color: #3f51d7;
+  accent-color: var(--color-primary);
   cursor: pointer;
 }
 
 .row {
-  border-top: 1px solid #e4e7ec;
+  border-top: 1px solid var(--ink-1);
 }
 
 .selectedRow {
-  background: #eef4ff;
+  background: var(--color-primary-active);
 }
 
 .cell {
   padding: 8px 8px;
   font-size: 11px;
-  color: #101828;
+  color: var(--color-text-black);
   vertical-align: middle;
   white-space: nowrap;
 }
 
 .numberLink {
-  color: #101828;
+  color: var(--color-text-black);
   text-decoration: none;
   font-weight: 500;
 
   &:hover {
-    color: #3f51d7;
+    color: var(--color-primary);
     text-decoration: underline;
   }
 }
@@ -257,7 +264,7 @@
 .progressValue {
   margin-bottom: 4px;
   font-size: 11px;
-  color: #101828;
+  color: var(--color-text-black);
   white-space: nowrap;
 }
 
@@ -265,7 +272,7 @@
   width: 140px;
   height: 4px;
   border-radius: 999px;
-  background: #dfe4ea;
+  background: var(--color-bg-muted);
   overflow: hidden;
 }
 
@@ -275,15 +282,15 @@
 }
 
 .progressBarActive {
-  background: #34c759;
+  background: var(--color-success);
 }
 
 .progressBarExpiring {
-  background: #ff9f1a;
+  background: var(--color-warning);
 }
 
 .progressBarExpired {
-  background: #ff4d4f;
+  background: var(--color-error);
 }
 
 .statusBadge {
@@ -292,13 +299,13 @@
   gap: 6px;
   min-width: 73px;
   height: 20px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--ink-2);
   border-radius: 999px;
   background: #f9fafb;
   padding: 0 10px;
   font-size: 10px;
   font-weight: 600;
-  color: #475467;
+  color: var(--color-text-muted);
   box-sizing: border-box;
   white-space: nowrap;
 }
@@ -311,15 +318,15 @@
 }
 
 .statusDotActive {
-  background: #56b75b;
+  background: var(--color-success);
 }
 
 .statusDotExpiring {
-  background: #f59e0b;
+  background: var(--color-warning);
 }
 
 .statusDotExpired {
-  background: #ef4444;
+  background: var(--color-error);
 }
 
 .numberLinkButton {
