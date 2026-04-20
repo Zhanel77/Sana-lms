@@ -4,16 +4,25 @@ import {
   Badge,
   Box,
   Checkbox,
+  CloseButton,
   Divider,
   Group,
   Paper,
+  rem,
   SimpleGrid,
   Stack,
+  Table,
+  TableTbody,
+  TableTd,
+  TableTh,
+  TableThead,
+  TableTr,
   Text,
   Title,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconAlertCircle, IconCheck } from "@tabler/icons-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { EmployeeImportDropzone } from "@/features/employees-import/ui/employee-import-dropzone";
@@ -43,12 +52,11 @@ function validateImportFile(file: File): string | null {
 }
 
 export function EmployeesImportPageWidget() {
+  const router = useRouter();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [uploadResult, setUploadResult] =
-    useState<UploadEmployeesResponse | null>(null);
-  const [importResult, setImportResult] =
-    useState<ImportEmployeesResponse | null>(null);
+  const [uploadResult, setUploadResult] = useState<UploadEmployeesResponse | null>(null);
+  const [importResult, setImportResult] = useState<ImportEmployeesResponse | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -72,6 +80,10 @@ export function EmployeesImportPageWidget() {
     setImportResult(null);
     setImportError(null);
     setSelectedRows([]);
+
+    if (!validationError) {
+      void handleUpload(file);
+    }
   }
 
   function handleFileReset() {
@@ -83,8 +95,8 @@ export function EmployeesImportPageWidget() {
     setSelectedRows([]);
   }
 
-  async function handleUpload() {
-    if (!selectedFile) {
+  async function handleUpload(fileToUpload: File | null = selectedFile) {
+    if (!fileToUpload) {
       return;
     }
 
@@ -94,7 +106,7 @@ export function EmployeesImportPageWidget() {
     setImportError(null);
 
     try {
-      const result = await uploadEmployeesFile(selectedFile);
+      const result = await uploadEmployeesFile(fileToUpload);
 
       setUploadResult(result);
       setSelectedRows(
@@ -168,9 +180,7 @@ export function EmployeesImportPageWidget() {
 
   function handleRowToggle(rowNumber: number, checked: boolean) {
     setSelectedRows((current) =>
-      checked
-        ? [...current, rowNumber]
-        : current.filter((item) => item !== rowNumber),
+      checked ? [...current, rowNumber] : current.filter((item) => item !== rowNumber),
     );
   }
 
@@ -191,35 +201,99 @@ export function EmployeesImportPageWidget() {
           <Group gap="sm" justify="flex-end" wrap="wrap">
             <AppButton
               color="indigo"
-              disabled={!selectedFile || Boolean(fileError)}
-              loading={isUploading}
-              onClick={handleUpload}
-              variant="light"
-            >
-              Проверить файл
-            </AppButton>
-            <AppButton
-              color="indigo"
-              disabled={!uploadResult || selectedRows.length === 0}
+              disabled={isUploading || !uploadResult || selectedRows.length === 0}
               loading={isImporting}
               onClick={handleImport}
             >
               Импортировать выбранные
             </AppButton>
+            <CloseButton
+              aria-label="Закрыть"
+              onClick={() => router.push("/employees")}
+              size="lg"
+            />
           </Group>
         }
         description="Загрузите .xlsx файл, проверьте строки и импортируйте сотрудников в LMS."
         documentTitle="Импорт сотрудников"
         title="Импорт сотрудников"
+        titleStyle={{
+          color: "#1A1A1A",
+          fontSize: rem(26),
+          fontWeight: 700,
+          lineHeight: 1.2,
+        }}
       />
 
       <Paper p={{ base: "md", md: "lg" }} radius="md" shadow="xs" withBorder>
-        <EmployeeImportDropzone
-          error={fileError}
-          onFileReset={handleFileReset}
-          onFileSelect={handleFileSelect}
-          selectedFile={selectedFile}
-        />
+        <Stack gap="md">
+          <EmployeeImportDropzone
+            error={fileError}
+            onFileReset={handleFileReset}
+            onFileSelect={handleFileSelect}
+            selectedFile={selectedFile}
+          />
+          <Text c="dimmed" size="sm">
+            Таблица должна иметь следующие поля: ДЗО, Полное имя, Почта, Должность,
+            Внутренний номер, Дата рождения.
+          </Text>
+          <Stack gap="xs">
+            <Text c="#1A1A1A" fw={600} size="sm">
+              Пример:
+            </Text>
+            <Box
+              style={{
+                border: "1px solid #D8DEE9",
+                borderRadius: 8,
+                overflow: "hidden",
+              }}
+            >
+              <Box style={{ overflowX: "auto" }}>
+                <Table
+                  highlightOnHover={false}
+                  striped={false}
+                  style={{ minWidth: 820, tableLayout: "fixed" }}
+                  verticalSpacing="sm"
+                >
+                  <TableThead>
+                    <TableTr>
+                      <TableTh style={{ background: "#F8FAFC", fontWeight: 700 }}>
+                        ДЗО
+                      </TableTh>
+                      <TableTh style={{ background: "#F8FAFC", fontWeight: 700 }}>
+                        Полное имя
+                      </TableTh>
+                      <TableTh style={{ background: "#F8FAFC", fontWeight: 700 }}>
+                        Почта
+                      </TableTh>
+                      <TableTh style={{ background: "#F8FAFC", fontWeight: 700 }}>
+                        Должность
+                      </TableTh>
+                      <TableTh style={{ background: "#F8FAFC", fontWeight: 700 }}>
+                        Внутренний номер
+                      </TableTh>
+                      <TableTh style={{ background: "#F8FAFC", fontWeight: 700 }}>
+                        Дата рождения
+                      </TableTh>
+                    </TableTr>
+                  </TableThead>
+                  <TableTbody>
+                    <TableTr>
+                      <TableTd style={{ fontSize: rem(12), wordBreak: "break-word" }}>
+                        550e8400-e29b-41d4-a716-446655440000
+                      </TableTd>
+                      <TableTd>Иванов Иван Иванович</TableTd>
+                      <TableTd>employee@gmail.com</TableTd>
+                      <TableTd>Менеджер</TableTd>
+                      <TableTd>7777777777</TableTd>
+                      <TableTd>2000-01-01</TableTd>
+                    </TableTr>
+                  </TableTbody>
+                </Table>
+              </Box>
+            </Box>
+          </Stack>
+        </Stack>
       </Paper>
 
       <Paper p={{ base: "md", md: "lg" }} radius="md" shadow="xs" withBorder>
@@ -232,7 +306,11 @@ export function EmployeesImportPageWidget() {
               </Text>
             </Box>
             {uploadResult ? (
-              <Badge color={uploadResult.is_valid ? "green" : "yellow"} size="lg" variant="light">
+              <Badge
+                color={uploadResult.is_valid ? "green" : "yellow"}
+                size="lg"
+                variant="light"
+              >
                 {uploadResult.is_valid ? "Готово" : "Есть ошибки"}
               </Badge>
             ) : null}
@@ -260,7 +338,12 @@ export function EmployeesImportPageWidget() {
                 <Text c="dimmed" size="sm">
                   Строки с ошибками
                 </Text>
-                <Text c={uploadResult.invalid_rows > 0 ? "red" : "green"} fw={700} mt={4} size="lg">
+                <Text
+                  c={uploadResult.invalid_rows > 0 ? "red" : "green"}
+                  fw={700}
+                  mt={4}
+                  size="lg"
+                >
                   {uploadResult.invalid_rows}
                 </Text>
               </Box>
@@ -298,58 +381,53 @@ export function EmployeesImportPageWidget() {
                     checked={allValidRowsSelected}
                     indeterminate={someValidRowsSelected}
                     label="Выбрать все"
-                    onChange={(event) =>
-                      handleAllRowsToggle(event.currentTarget.checked)
-                    }
+                    onChange={(event) => handleAllRowsToggle(event.currentTarget.checked)}
                   />
                   <Text c="dimmed" size="sm">
                     Выбрано: {selectedRows.length} из {validRows.length}
                   </Text>
                 </Group>
-              <AppTable<UploadEmployeeRow>
-                columns={[
-                  {
-                    key: "include",
-                    label: "",
-                    render: (row) => (
-                      <Checkbox
-                        checked={selectedRows.includes(row.row_number)}
-                        onChange={(event) =>
-                          handleRowToggle(
-                            row.row_number,
-                            event.currentTarget.checked,
-                          )
-                        }
-                      />
-                    ),
-                    width: 48,
-                  },
-                  {
-                    key: "row",
-                    label: "Строка",
-                    render: (row) => row.row_number,
-                    width: 72,
-                  },
-                  {
-                    key: "name",
-                    label: "Имя",
-                    render: (row) => row.full_name,
-                  },
-                  {
-                    key: "email",
-                    label: "Почта",
-                    render: (row) => row.email,
-                  },
-                  {
-                    key: "position",
-                    label: "Должность",
-                    render: (row) => row.position ?? "-",
-                  },
-                ]}
-                data={validRows}
-                emptyMessage="Корректные сотрудники не найдены."
-                rowKey={(row) => row.row_number}
-              />
+                <AppTable<UploadEmployeeRow>
+                  columns={[
+                    {
+                      key: "include",
+                      label: "",
+                      render: (row) => (
+                        <Checkbox
+                          checked={selectedRows.includes(row.row_number)}
+                          onChange={(event) =>
+                            handleRowToggle(row.row_number, event.currentTarget.checked)
+                          }
+                        />
+                      ),
+                      width: 48,
+                    },
+                    {
+                      key: "row",
+                      label: "Строка",
+                      render: (row) => row.row_number,
+                      width: 72,
+                    },
+                    {
+                      key: "name",
+                      label: "Имя",
+                      render: (row) => row.full_name,
+                    },
+                    {
+                      key: "email",
+                      label: "Почта",
+                      render: (row) => row.email,
+                    },
+                    {
+                      key: "position",
+                      label: "Должность",
+                      render: (row) => row.position ?? "-",
+                    },
+                  ]}
+                  data={validRows}
+                  emptyMessage="Корректные сотрудники не найдены."
+                  rowKey={(row) => row.row_number}
+                />
               </Stack>
             </>
           ) : null}
@@ -359,42 +437,42 @@ export function EmployeesImportPageWidget() {
               <Divider />
               <Stack gap="xs">
                 <Title order={5}>Строки с ошибками</Title>
-              <AppTable<UploadEmployeeRow>
-                columns={[
-                  {
-                    key: "row",
-                    label: "Строка",
-                    render: (row) => row.row_number,
-                    width: 72,
-                  },
-                  {
-                    key: "name",
-                    label: "Имя",
-                    render: (row) => row.full_name || "-",
-                  },
-                  {
-                    key: "email",
-                    label: "Почта",
-                    render: (row) => row.email || "-",
-                  },
-                  {
-                    key: "errors",
-                    label: "Ошибки",
-                    render: (row) => (
-                      <Stack gap={2}>
-                        {row.errors.map((error) => (
-                          <Text c="red" key={error} size="sm">
-                            {formatEmployeeImportMessage(error)}
-                          </Text>
-                        ))}
-                      </Stack>
-                    ),
-                  },
-                ]}
-                data={invalidRows}
-                emptyMessage="Строки с ошибками не найдены."
-                rowKey={(row) => row.row_number}
-              />
+                <AppTable<UploadEmployeeRow>
+                  columns={[
+                    {
+                      key: "row",
+                      label: "Строка",
+                      render: (row) => row.row_number,
+                      width: 72,
+                    },
+                    {
+                      key: "name",
+                      label: "Имя",
+                      render: (row) => row.full_name || "-",
+                    },
+                    {
+                      key: "email",
+                      label: "Почта",
+                      render: (row) => row.email || "-",
+                    },
+                    {
+                      key: "errors",
+                      label: "Ошибки",
+                      render: (row) => (
+                        <Stack gap={2}>
+                          {row.errors.map((error) => (
+                            <Text c="red" key={error} size="sm">
+                              {formatEmployeeImportMessage(error)}
+                            </Text>
+                          ))}
+                        </Stack>
+                      ),
+                    },
+                  ]}
+                  data={invalidRows}
+                  emptyMessage="Строки с ошибками не найдены."
+                  rowKey={(row) => row.row_number}
+                />
               </Stack>
             </>
           ) : null}
