@@ -320,12 +320,14 @@ export function EmployeesPageWidget() {
               >
                 одного сотрудника
               </Menu.Item>
-              <Menu.Item
-                leftSection={<IconFileSpreadsheet size={16} />}
-                onClick={() => router.push("/employees/import")}
-              >
-                таблицу сотрудников
-              </Menu.Item>
+              {canManage && (
+                <Menu.Item
+                  leftSection={<IconFileSpreadsheet size={16} />}
+                  onClick={() => router.push("/employees/import")}
+                >
+                  таблицу сотрудников
+                </Menu.Item>
+              )}
             </Menu.Dropdown>
           </Menu>
         </Group>
