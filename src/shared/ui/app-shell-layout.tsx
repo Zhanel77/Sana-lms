@@ -18,7 +18,6 @@ import {
 import {
   IconBell,
   IconBuilding,
-  IconBuildingSkyscraper,
   IconCertificate,
   IconChartBar,
   IconChevronRight,
@@ -43,99 +42,63 @@ import { hasAnyRole, getPrimaryRole } from "@/shared/lib/rbac";
 import { LocaleSwitcher } from "./locale-switcher";
 import { signOut, useSession } from "next-auth/react";
 
-const ALL_NAV_ITEMS = [
-  {
-    href: "/dashboard",
-    icon: IconLayoutDashboard,
-    label: "Дашборд",
-    mock: true,
-    allowedRoles: ACCESS_POLICY.navigation.dashboard,
-  },
-  {
-    href: "/dzo",
-    icon: IconBuilding,
-    label: "ДЗО",
-    mock: true,
-    allowedRoles: ACCESS_POLICY.navigation.dzo,
-  },
-  {
-    href: "/organizations",
-    icon: IconBuildingSkyscraper,
-    label: "Организации",
-    mock: false,
-    allowedRoles: ACCESS_POLICY.navigation.organizations,
-  },
-  {
-    href: "/employees",
-    icon: IconUsers,
-    label: "Сотрудники",
-    mock: false,
-    allowedRoles: ACCESS_POLICY.navigation.employees,
-  },
-  {
-    href: "/suppliers",
-    icon: IconTruck,
-    label: "Поставщики",
-    mock: true,
-    allowedRoles: ACCESS_POLICY.navigation.suppliers,
-  },
-  {
-    href: "/contracts",
-    icon: IconFileDescription,
-    label: "Договора",
-    mock: true,
-    allowedRoles: ACCESS_POLICY.navigation.contracts,
-  },
-  {
-    href: "/analytics",
-    icon: IconChartBar,
-    label: "Аналитика и отчет",
-    mock: true,
-    allowedRoles: ACCESS_POLICY.navigation.analytics,
-  },
+// Порядок для ADM: Дашборд, Внешнее обучение, Scorm, Мероприятия,
+// Заявки на обучение, Сертификаты, Поставщики, Договора, ДЗО, Сотрудники, Аналитика
+// Порядок для HR: Дашборд, Сотрудники, Внешнее обучение, Scorm, Мероприятия,
+// Заявки на обучение, Сертификаты
+type NavItem = {
+  href: string;
+  icon: React.FC<{ size?: number }>;
+  label: string;
+  mock: boolean;
+};
+
+// ADM: Дашборд, Внешнее обучение, Scorm, Мероприятия, Заявки, Сертификаты,
+//       Поставщики, Договора, ДЗО, Сотрудники, Аналитика
+const ADM_NAV_ITEMS: NavItem[] = [
+  { href: "/dashboard", icon: IconLayoutDashboard, label: "Дашборд", mock: true },
   {
     href: "/external-courses",
     icon: IconExternalLink,
-    label: "Внешние курсы",
+    label: "Внешнее обучение",
     mock: true,
-    allowedRoles: ACCESS_POLICY.navigation.externalCourses,
   },
-  {
-    href: "/scorm",
-    icon: IconPackage,
-    label: "Scorm курсы",
-    mock: true,
-    allowedRoles: ACCESS_POLICY.navigation.scorm,
-  },
-  {
-    href: "/events",
-    icon: IconClock,
-    label: "Мероприятия",
-    mock: true,
-    allowedRoles: ACCESS_POLICY.navigation.events,
-  },
+  { href: "/scorm", icon: IconPackage, label: "Scorm курсы", mock: true },
+  { href: "/events", icon: IconClock, label: "Мероприятия", mock: true },
   {
     href: "/training-requests",
     icon: IconClipboardList,
     label: "Заявки на обучение",
     mock: true,
-    allowedRoles: ACCESS_POLICY.navigation.trainingRequests,
   },
+  { href: "/certificates", icon: IconCertificate, label: "Сертификаты", mock: true },
+  { href: "/suppliers", icon: IconTruck, label: "Поставщики", mock: true },
+  { href: "/contracts", icon: IconFileDescription, label: "Договора", mock: true },
+  { href: "/dzo", icon: IconBuilding, label: "ДЗО", mock: true },
+  { href: "/employees", icon: IconUsers, label: "Сотрудники", mock: false },
+  { href: "/analytics", icon: IconChartBar, label: "Аналитика и отчет", mock: true },
+];
+
+// HR: Дашборд, Сотрудники, Внешнее обучение, Scorm, Мероприятия, Заявки, Сертификаты
+const HR_NAV_ITEMS: NavItem[] = [
+  { href: "/dashboard", icon: IconLayoutDashboard, label: "Дашборд", mock: true },
+  { href: "/employees", icon: IconUsers, label: "Сотрудники", mock: false },
   {
-    href: "/order-requests",
+    href: "/external-courses",
+    icon: IconExternalLink,
+    label: "Внешнее обучение",
+    mock: true,
+  },
+  { href: "/scorm", icon: IconPackage, label: "Scorm курсы", mock: true },
+  { href: "/events", icon: IconClock, label: "Мероприятия", mock: true },
+  {
+    href: "/training-requests",
     icon: IconClipboardList,
-    label: "Запросы на заявку",
+    label: "Заявки на обучение",
     mock: true,
-    allowedRoles: ACCESS_POLICY.navigation.orderRequests,
   },
-  {
-    href: "/certificates",
-    icon: IconCertificate,
-    label: "Сертификаты",
-    mock: true,
-    allowedRoles: ACCESS_POLICY.navigation.certificates,
-  },
-] as const;
+  { href: "/certificates", icon: IconCertificate, label: "Сертификаты", mock: true },
+];
 
 const BOTTOM_NAV_ITEMS = [
   {
@@ -169,9 +132,10 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
   const { data: session } = useSession();
   const roles = session?.roles ?? [];
 
-  const visibleNavItems = ALL_NAV_ITEMS.filter((item) =>
-    hasAnyRole(roles, item.allowedRoles),
-  );
+  // Выбираем список пунктов меню по роли
+  const isAdm = hasAnyRole(roles, ["SA", "ADM"]);
+  const navItems = isAdm ? ADM_NAV_ITEMS : HR_NAV_ITEMS;
+  const visibleNavItems = navItems;
 
   const visibleBottomItems = BOTTOM_NAV_ITEMS.filter((item) =>
     hasAnyRole(roles, item.allowedRoles),
@@ -214,12 +178,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
     },
   });
 
-  const renderNavLink = (item: {
-    href: string;
-    icon: React.FC<{ size?: number }>;
-    label: string;
-    mock: boolean;
-  }) => {
+  const renderNavLink = (item: NavItem) => {
     const Icon = item.icon;
     const active = isActive(item.href);
     const shared = {
@@ -252,7 +211,6 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
       }}
       padding={0}
     >
-      {/* HEADER */}
       <AppShell.Header
         style={{
           background: "#fff",
@@ -283,7 +241,6 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               Sana LMS
             </Text>
           </Group>
-
           <Group gap="sm">
             <LocaleSwitcher />
             {session?.user && (
@@ -308,7 +265,6 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
         </Group>
       </AppShell.Header>
 
-      {/* SIDEBAR */}
       <AppShell.Navbar
         style={{
           background: "#F8FAFC",
@@ -348,7 +304,6 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               />
             );
           })}
-
           <Divider color={semanticColors.primaryMuted} mt={rem(8)} mb={rem(8)} />
           <UnstyledButton
             style={{ padding: `${rem(8)} ${rem(8)}`, borderRadius: rem(8) }}

@@ -5,12 +5,15 @@ import { notifications } from "@mantine/notifications";
 import { IconArrowLeft, IconPencil } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 
 import type { UpdateEmployeeInput } from "@/entities/employee/model/employee";
 import { useEmployee, useUpdateEmployee } from "@/features/employees/model/use-employees";
 import { useDZO } from "@/features/dzo/model/use-dzo";
 import { EmployeeFormModal } from "@/features/employees/ui/employee-form-modal";
 import { ErrorState } from "@/shared/ui/error-state";
+import { ACCESS_POLICY } from "@/shared/lib/access-policy";
+import { hasAnyRole } from "@/shared/lib/rbac";
 import { semanticColors } from "@/shared/theme/tokens";
 
 function InfoRow({ label, value }: { label: string; value: string | null }) {
@@ -31,6 +34,9 @@ export function EmployeeDetailWidget({ id }: { id: string }) {
   const employeeQuery = useEmployee(id);
   const updateMutation = useUpdateEmployee();
   const dzoQuery = useDZO();
+  const { data: session } = useSession();
+  const roles = session?.roles ?? [];
+  const canAssignRole = hasAnyRole(roles, ACCESS_POLICY.actions.employeesManage);
   const [editOpened, setEditOpened] = useState(false);
 
   const dzoFormOptions = (dzoQuery.data ?? []).map((d) => ({
@@ -162,6 +168,7 @@ export function EmployeeDetailWidget({ id }: { id: string }) {
 
       {editOpened && (
         <EmployeeFormModal
+          canAssignRole={canAssignRole}
           dzoOptions={dzoFormOptions}
           initialValue={employee}
           loading={updateMutation.isPending}

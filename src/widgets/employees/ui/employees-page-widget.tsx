@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ActionIcon,
   Box,
   Button,
   Checkbox,
@@ -23,12 +24,14 @@ import { useDebouncedValue } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import {
   IconChevronDown,
+  IconChevronUp,
   IconFileSpreadsheet,
   IconSearch,
   IconUserPlus,
 } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 
 import type { CreateEmployeeInput } from "@/entities/employee/model/employee";
 import {
@@ -36,13 +39,20 @@ import {
   useDeleteEmployees,
   useEmployees,
 } from "@/features/employees/model/use-employees";
-import { useDZO } from "@/features/dzo/model/use-dzo";
+import { useDZO, useDZOForCurrentUser } from "@/features/dzo/model/use-dzo";
 import { DeleteEmployeeModal } from "@/features/employees/ui/delete-employee-modal";
 import { EmployeeFormModal } from "@/features/employees/ui/employee-form-modal";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
+import { ACCESS_POLICY } from "@/shared/lib/access-policy";
+import { hasAnyRole } from "@/shared/lib/rbac";
 import { semanticColors } from "@/shared/theme/tokens";
 
+const COL_CHECKBOX = 48;
+const COL_NAME = "25%";
+const COL_EMAIL = "28%";
+const COL_POSITION = "22%";
+const COL_STATUS = "15%";
 const HEADER_COLOR = semanticColors.textMuted;
 
 function StatusBadge({ isActive }: { isActive: boolean }) {
@@ -86,6 +96,12 @@ function StatusBadge({ isActive }: { isActive: boolean }) {
 
 export function EmployeesPageWidget() {
   const router = useRouter();
+  const { data: session } = useSession();
+  const roles = session?.roles ?? [];
+
+  const canManage = hasAnyRole(roles, ACCESS_POLICY.actions.employeesManage);
+  const canFilterByDzo = hasAnyRole(roles, ["SA", "ADM"]);
+  const isHR = !canFilterByDzo;
 
   const [search, setSearch] = useState("");
   const [dzoId, setDzoId] = useState<string | null>(null);
@@ -93,12 +109,23 @@ export function EmployeesPageWidget() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [createOpened, setCreateOpened] = useState(false);
   const [deleteOpened, setDeleteOpened] = useState(false);
+  // Аккордион: Set из dzoName которые свёрнуты
+  const [collapsedDzo, setCollapsedDzo] = useState<Set<string>>(new Set());
 
   const [debouncedSearch] = useDebouncedValue(search, 400);
   const searchParam = debouncedSearch.length >= 3 ? debouncedSearch : undefined;
 
-  const employeesQuery = useEmployees({ search: searchParam, dzoId: dzoId ?? undefined });
   const dzoQuery = useDZO();
+  const dzoForUserQuery = useDZOForCurrentUser();
+
+  const hrDzoId =
+    isHR && dzoForUserQuery.data?.length === 1 ? dzoForUserQuery.data[0].id : null;
+  const effectiveDzoId = isHR ? hrDzoId : (dzoId ?? undefined);
+
+  const employeesQuery = useEmployees({
+    search: searchParam,
+    dzoId: effectiveDzoId ?? undefined,
+  });
   const createMutation = useCreateEmployee();
   const deleteMutation = useDeleteEmployees();
 
@@ -116,17 +143,23 @@ export function EmployeesPageWidget() {
   const showSearchHint = search.length > 0 && search.length < 3;
   const hasSelection = selectedIds.size > 0;
 
-  // Реальные ДЗО из API — для фильтра и формы
   const dzoSelectOptions = [
     { label: "Все ДЗО", value: "" },
     ...(dzoQuery.data ?? []).map((d) => ({ label: d.name, value: d.id })),
   ];
-
-  // Для формы добавления — без "Все ДЗО"
-  const dzoFormOptions = (dzoQuery.data ?? []).map((d) => ({
+  const dzoFormOptions = (dzoForUserQuery.data ?? []).map((d) => ({
     label: d.name,
     value: d.id,
   }));
+
+  function toggleCollapse(dzoName: string) {
+    setCollapsedDzo((prev) => {
+      const next = new Set(prev);
+      if (next.has(dzoName)) next.delete(dzoName);
+      else next.add(dzoName);
+      return next;
+    });
+  }
 
   async function handleCreate(values: CreateEmployeeInput) {
     try {
@@ -200,20 +233,22 @@ export function EmployeesPageWidget() {
           </Text>
         </Box>
         <Group gap="sm" align="center" mt={rem(4)}>
-          <Button
-            onClick={() => hasSelection && setDeleteOpened(true)}
-            style={{
-              background: hasSelection ? semanticColors.error : "#FFF5F5",
-              border: "none",
-              color: hasSelection ? "#fff" : semanticColors.error,
-              fontWeight: 600,
-              cursor: hasSelection ? "pointer" : "default",
-              borderRadius: 8,
-              height: 38,
-            }}
-          >
-            Удалить
-          </Button>
+          {canManage && (
+            <Button
+              onClick={() => hasSelection && setDeleteOpened(true)}
+              style={{
+                background: hasSelection ? semanticColors.error : "#FFF5F5",
+                border: "none",
+                color: hasSelection ? "#fff" : semanticColors.error,
+                fontWeight: 600,
+                cursor: hasSelection ? "pointer" : "default",
+                borderRadius: 8,
+                height: 38,
+              }}
+            >
+              Удалить
+            </Button>
+          )}
           <Menu position="bottom-end" shadow="sm">
             <Menu.Target>
               <Button
@@ -282,13 +317,15 @@ export function EmployeesPageWidget() {
               </Text>
             )}
           </Box>
-          <Select
-            data={dzoSelectOptions}
-            onChange={(v) => setDzoId(v || null)}
-            value={dzoId ?? ""}
-            disabled={dzoQuery.isLoading}
-            styles={filterSelectStyles}
-          />
+          {canFilterByDzo && (
+            <Select
+              data={dzoSelectOptions}
+              onChange={(v) => setDzoId(v || null)}
+              value={dzoId ?? ""}
+              disabled={dzoQuery.isLoading}
+              styles={filterSelectStyles}
+            />
+          )}
           <Select
             data={statusOptions}
             onChange={(v) => setStatusFilter(v || null)}
@@ -298,7 +335,6 @@ export function EmployeesPageWidget() {
         </Group>
       </Box>
 
-      {/* Loading */}
       {employeesQuery.isLoading && (
         <Group justify="center" py="xl">
           <Loader size="sm" />
@@ -306,7 +342,6 @@ export function EmployeesPageWidget() {
         </Group>
       )}
 
-      {/* Error */}
       {employeesQuery.isError && (
         <ErrorState
           description="Не удалось загрузить список сотрудников"
@@ -314,60 +349,93 @@ export function EmployeesPageWidget() {
         />
       )}
 
-      {/* Empty */}
       {!employeesQuery.isLoading && !employeesQuery.isError && employees.length === 0 && (
         <EmptyState description="Сотрудники не найдены" title="Ничего не найдено" />
       )}
 
-      {/* Tables grouped by DZO */}
       {!employeesQuery.isLoading && !employeesQuery.isError && employees.length > 0 && (
-        <Stack gap="xl">
+        <Stack gap="md">
           {Object.entries(grouped).map(([dzoName, dzoEmployees]) => {
+            const isCollapsed = collapsedDzo.has(dzoName);
             const selectedInGroup = dzoEmployees.filter((e) => selectedIds.has(e.id));
             const allSelected = selectedInGroup.length === dzoEmployees.length;
             const someSelected = selectedInGroup.length > 0 && !allSelected;
 
             return (
-              <Box key={dzoName}>
-                <Box
+              <Box
+                key={dzoName}
+                style={{
+                  background: "#fff",
+                  borderRadius: 12,
+                  boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
+                  overflow: "hidden",
+                }}
+              >
+                {/* Заголовок аккордиона */}
+                <Group
+                  justify="space-between"
+                  align="center"
                   style={{
-                    background: "#fff",
-                    borderRadius: 12,
-                    boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
-                    overflow: "hidden",
+                    padding: "14px 20px",
+                    cursor: "pointer",
+                    borderBottom: isCollapsed
+                      ? "none"
+                      : `1px solid ${semanticColors.primaryMuted}`,
+                    userSelect: "none",
                   }}
+                  onClick={() => toggleCollapse(dzoName)}
                 >
-                  <Group
-                    justify="space-between"
-                    align="center"
-                    style={{ padding: "16px 20px 12px" }}
-                  >
+                  <Group gap="sm" align="center">
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleCollapse(dzoName);
+                      }}
+                    >
+                      {isCollapsed ? (
+                        <IconChevronDown size={16} color="#868E96" />
+                      ) : (
+                        <IconChevronUp size={16} color="#868E96" />
+                      )}
+                    </ActionIcon>
                     <Text
                       style={{ fontSize: rem(15), fontWeight: 600, color: "#1A1A1A" }}
                     >
                       {dzoName}
                     </Text>
-                    <Button
-                      onClick={() => setCreateOpened(true)}
-                      size="xs"
-                      style={{
-                        background: semanticColors.primary,
-                        borderRadius: 8,
-                        fontWeight: 600,
-                        fontSize: rem(13),
-                        height: 32,
-                        paddingLeft: 14,
-                        paddingRight: 14,
-                      }}
-                    >
-                      Добавить
-                    </Button>
+                    <Text style={{ fontSize: rem(13), color: semanticColors.textMuted }}>
+                      {dzoEmployees.length} сотр.
+                    </Text>
                   </Group>
+                  <Button
+                    size="xs"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCreateOpened(true);
+                    }}
+                    style={{
+                      background: semanticColors.primary,
+                      borderRadius: 8,
+                      fontWeight: 600,
+                      fontSize: rem(13),
+                      height: 32,
+                      paddingLeft: 14,
+                      paddingRight: 14,
+                    }}
+                  >
+                    Добавить
+                  </Button>
+                </Group>
 
-                  <Table>
+                {/* Таблица — сворачивается */}
+                <Box style={{ display: isCollapsed ? "none" : "block" }}>
+                  <Table style={{ tableLayout: "fixed", width: "100%" }}>
                     <TableThead>
                       <TableTr>
-                        <TableTh style={{ width: 48 }}>
+                        <TableTh style={{ width: COL_CHECKBOX }}>
                           <Checkbox
                             checked={allSelected}
                             indeterminate={someSelected}
@@ -384,16 +452,40 @@ export function EmployeesPageWidget() {
                             styles={{ input: { cursor: "pointer", borderRadius: 4 } }}
                           />
                         </TableTh>
-                        <TableTh style={{ color: HEADER_COLOR, fontSize: rem(13) }}>
+                        <TableTh
+                          style={{
+                            width: COL_NAME,
+                            color: HEADER_COLOR,
+                            fontSize: rem(13),
+                          }}
+                        >
                           Имя
                         </TableTh>
-                        <TableTh style={{ color: HEADER_COLOR, fontSize: rem(13) }}>
+                        <TableTh
+                          style={{
+                            width: COL_EMAIL,
+                            color: HEADER_COLOR,
+                            fontSize: rem(13),
+                          }}
+                        >
                           Почта
                         </TableTh>
-                        <TableTh style={{ color: HEADER_COLOR, fontSize: rem(13) }}>
+                        <TableTh
+                          style={{
+                            width: COL_POSITION,
+                            color: HEADER_COLOR,
+                            fontSize: rem(13),
+                          }}
+                        >
                           Позиция
                         </TableTh>
-                        <TableTh style={{ color: HEADER_COLOR, fontSize: rem(13) }}>
+                        <TableTh
+                          style={{
+                            width: COL_STATUS,
+                            color: HEADER_COLOR,
+                            fontSize: rem(13),
+                          }}
+                        >
                           Статус
                         </TableTh>
                       </TableTr>
@@ -406,7 +498,7 @@ export function EmployeesPageWidget() {
                           style={{ cursor: "pointer" }}
                         >
                           <TableTd
-                            style={{ width: 48 }}
+                            style={{ width: COL_CHECKBOX }}
                             onClick={(e) => e.stopPropagation()}
                           >
                             <Checkbox
@@ -434,22 +526,31 @@ export function EmployeesPageWidget() {
                               }}
                             />
                           </TableTd>
-                          <TableTd>
-                            <Text style={{ fontSize: rem(14), color: "#1A1A1A" }}>
+                          <TableTd style={{ width: COL_NAME }}>
+                            <Text
+                              style={{ fontSize: rem(14), color: "#1A1A1A" }}
+                              lineClamp={1}
+                            >
                               {emp.fullName}
                             </Text>
                           </TableTd>
-                          <TableTd>
-                            <Text style={{ fontSize: rem(14), color: "#1A1A1A" }}>
+                          <TableTd style={{ width: COL_EMAIL }}>
+                            <Text
+                              style={{ fontSize: rem(14), color: "#1A1A1A" }}
+                              lineClamp={1}
+                            >
                               {emp.email}
                             </Text>
                           </TableTd>
-                          <TableTd>
-                            <Text style={{ fontSize: rem(14), color: "#1A1A1A" }}>
+                          <TableTd style={{ width: COL_POSITION }}>
+                            <Text
+                              style={{ fontSize: rem(14), color: "#1A1A1A" }}
+                              lineClamp={1}
+                            >
                               {emp.positionName}
                             </Text>
                           </TableTd>
-                          <TableTd>
+                          <TableTd style={{ width: COL_STATUS }}>
                             <StatusBadge isActive={emp.isActive} />
                           </TableTd>
                         </TableTr>
@@ -465,11 +566,13 @@ export function EmployeesPageWidget() {
 
       <EmployeeFormModal
         dzoOptions={dzoFormOptions}
+        dzoLocked={isHR}
         loading={createMutation.isPending}
         mode="create"
         onClose={() => setCreateOpened(false)}
         onSubmit={handleCreate}
         opened={createOpened}
+        canAssignRole={canManage}
       />
       <DeleteEmployeeModal
         count={selectedIds.size}

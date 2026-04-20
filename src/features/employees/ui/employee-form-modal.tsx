@@ -22,6 +22,8 @@ type DzoSelectOption = {
 };
 
 type EmployeeFormModalProps = {
+  canAssignRole?: boolean; // SA/ADM — показывать выбор HR/Сотрудник
+  dzoLocked?: boolean; // HR — ДЗО заблокирован (уже выбран его)
   dzoOptions: DzoSelectOption[];
   initialValue?: Employee;
   loading: boolean;
@@ -31,23 +33,10 @@ type EmployeeFormModalProps = {
   opened: boolean;
 };
 
-const POSITION_OPTIONS = [
-  "Главный аналитик",
-  "Директор",
-  "Финансист",
-  "HR специалист",
-  "Менеджер по обучению",
-  "Юрист",
-  "Бухгалтер",
-  "Инженер-технолог",
-  "Системный администратор",
-  "Аналитик данных",
-  "Менеджер по закупкам",
-  "Энергетик",
-  "Геолог",
-  "Экономист",
-  "Уборщик",
-].map((p) => ({ label: p, value: p }));
+const ROLE_OPTIONS = [
+  { label: "HR", value: "HR" },
+  { label: "Сотрудник", value: "EMP" },
+];
 
 const TAG_OPTIONS = [
   { label: "Аналитика", value: "analytics" },
@@ -75,6 +64,8 @@ const inputStyles = {
 } as const;
 
 export function EmployeeFormModal({
+  canAssignRole = false,
+  dzoLocked = false,
   dzoOptions,
   initialValue,
   loading,
@@ -143,6 +134,10 @@ export function EmployeeFormModal({
     }
     if (opened && !initialValue) {
       form.reset();
+      // Если только одно ДЗО — автоматически выбираем его (для HR)
+      if (dzoOptions.length === 1) {
+        form.setFieldValue("dzoId", dzoOptions[0].value);
+      }
       setDisplayDate("");
       displayDateRef.current = "";
     }
@@ -180,18 +175,22 @@ export function EmployeeFormModal({
             label="ДЗО"
             placeholder={dzoOptions.length === 0 ? "Загрузка ДЗО..." : "Выбор ДЗО"}
             required
-            disabled={dzoOptions.length === 0}
+            disabled={dzoOptions.length === 0 || dzoLocked}
             styles={inputStyles}
             {...form.getInputProps("dzoId")}
           />
 
-          <Select
-            data={POSITION_OPTIONS}
-            label="Роль (HR/сотрудник)"
-            placeholder="Роль"
-            styles={inputStyles}
-            {...form.getInputProps("positionId")}
-          />
+          {/* Роль — только SA/ADM */}
+          {canAssignRole && (
+            <Select
+              data={ROLE_OPTIONS}
+              label="Роль"
+              placeholder="Выберите роль"
+              clearable
+              styles={inputStyles}
+              {...form.getInputProps("positionId")}
+            />
+          )}
 
           <TextInput
             label="Полное имя"
@@ -251,7 +250,6 @@ export function EmployeeFormModal({
                   display = display.slice(0, 5) + "." + digits.slice(4);
                 setDisplayDate(display);
                 displayDateRef.current = display;
-
                 if (digits.length === 8) {
                   const dd = digits.slice(0, 2);
                   const mm = digits.slice(2, 4);
@@ -260,7 +258,6 @@ export function EmployeeFormModal({
                   const month = parseInt(mm, 10);
                   const year = parseInt(yyyy, 10);
                   const currentYear = new Date().getFullYear();
-
                   const inRange =
                     month >= 1 &&
                     month <= 12 &&
@@ -268,18 +265,15 @@ export function EmployeeFormModal({
                     day <= 31 &&
                     year >= 1900 &&
                     year <= currentYear;
-
                   const date = new Date(year, month - 1, day);
                   const isRealDate =
                     date.getFullYear() === year &&
                     date.getMonth() === month - 1 &&
                     date.getDate() === day;
-
-                  if (inRange && isRealDate) {
-                    form.setFieldValue("birthDate", `${yyyy}-${mm}-${dd}`);
-                  } else {
-                    form.setFieldValue("birthDate", "");
-                  }
+                  form.setFieldValue(
+                    "birthDate",
+                    inRange && isRealDate ? `${yyyy}-${mm}-${dd}` : "",
+                  );
                 } else {
                   form.setFieldValue("birthDate", "");
                 }
