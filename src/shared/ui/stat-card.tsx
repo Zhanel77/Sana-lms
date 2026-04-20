@@ -23,7 +23,7 @@ export function StatCard({ description, icon: Icon, title, value }: StatCardProp
             {description}
           </Text>
         </Stack>
-        <ThemeIcon color="brand" radius="xl" size={48} variant="light">
+        <ThemeIcon color="primary" radius="xl" size={48} variant="light">
           <Icon size={22} />
         </ThemeIcon>
       </Group>

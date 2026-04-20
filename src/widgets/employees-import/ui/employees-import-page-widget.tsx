@@ -179,7 +179,13 @@ export function EmployeesImportPageWidget() {
   }
 
   return (
-    <Stack gap="xl" maw={1280} mx="auto">
+    <Stack
+      gap="xl"
+      maw={1280}
+      mx="auto"
+      p={{ base: "md", md: "xl" }}
+      style={{ minHeight: "100%", width: "100%" }}
+    >
       <PageHeader
         actions={
           <Group gap="sm" justify="flex-end" wrap="wrap">
