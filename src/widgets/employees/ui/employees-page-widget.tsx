@@ -57,10 +57,11 @@ import { hasAnyRole } from "@/shared/lib/rbac";
 import { semanticColors } from "@/shared/theme/tokens";
 
 const COL_CHECKBOX = 48;
-const COL_NAME = "25%";
-const COL_EMAIL = "28%";
-const COL_POSITION = "22%";
+const COL_NAME = "22%";
+const COL_EMAIL = "25%";
+const COL_POSITION = "20%";
 const COL_STATUS = "15%";
+const COL_ACTION = "10%";
 const HEADER_COLOR = semanticColors.textMuted;
 
 function StatusBadge({ isActive }: { isActive: boolean }) {
@@ -537,7 +538,17 @@ export function EmployeesPageWidget() {
                         >
                           Статус
                         </TableTh>
-                        <TableTh style={{ width: 48 }} />
+                        <TableTh
+                          style={{
+                            width: COL_ACTION,
+                            color: HEADER_COLOR,
+                            fontSize: rem(13),
+                            textAlign: "right",
+                            paddingRight: rem(16),
+                          }}
+                        >
+                          Действие
+                        </TableTh>
                       </TableTr>
                     </TableThead>
                     <TableTbody>
@@ -604,7 +615,11 @@ export function EmployeesPageWidget() {
                             <StatusBadge isActive={emp.isActive} />
                           </TableTd>
                           <TableTd
-                            style={{ width: 48 }}
+                            style={{
+                              width: COL_ACTION,
+                              textAlign: "right",
+                              paddingRight: rem(12),
+                            }}
                             onClick={(e) => e.stopPropagation()}
                           >
                             <Menu position="bottom-end" shadow="sm" withinPortal>
