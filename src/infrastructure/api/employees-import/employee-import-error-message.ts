@@ -15,8 +15,14 @@ const importErrorMessages: Array<[string, string]> = [
   ["unauthenticated", "Не удалось проверить авторизацию. Войдите в систему заново."],
   ["insufficient permissions", "У вас нет прав для импорта сотрудников."],
   ["permission denied", "У вас нет прав для импорта сотрудников."],
-  ["request body is required", "Не удалось отправить данные файла. Попробуйте загрузить файл еще раз."],
-  ["file_name is required", "Не удалось определить название файла. Выберите файл заново."],
+  [
+    "request body is required",
+    "Не удалось отправить данные файла. Попробуйте загрузить файл еще раз.",
+  ],
+  [
+    "file_name is required",
+    "Не удалось определить название файла. Выберите файл заново.",
+  ],
   ["only .xlsx files are supported", "Поддерживаются только файлы .xlsx."],
   ["file_data is empty", "Файл пустой или не был передан. Выберите файл заново."],
   ["invalid xlsx file", "Не удалось открыть Excel-файл. Проверьте формат файла."],
@@ -27,9 +33,13 @@ const importErrorMessages: Array<[string, string]> = [
   ["dzo_id is required", "Заполните колонку ДЗО."],
   ["full_name is required", "Заполните колонку ФИО."],
   ["email is required", "Заполните колонку Почта."],
+  ["duplicate email in file", "Почта дублируется в файле."],
   ["employee with this email already exists", "Сотрудник с такой почтой уже существует."],
   ["invalid email format", "Некорректный формат почты."],
-  ["invalid birth_date format", "Некорректный формат даты рождения. Используйте формат YYYY-MM-DD."],
+  [
+    "invalid birth_date format",
+    "Некорректный формат даты рождения. Используйте формат YYYY-MM-DD.",
+  ],
   ["invalid user_id format", "Некорректный ID пользователя."],
   ["invalid dzo_id format", "Некорректный ID ДЗО."],
   ["dzo not found", "ДЗО не найдено."],
@@ -41,7 +51,6 @@ const importErrorMessages: Array<[string, string]> = [
 
 export function formatEmployeeImportMessage(message: string): string {
   const rowMatch = message.match(/^row\s+(\d+):\s*(.*)$/i);
-  const rowPrefix = rowMatch ? `Строка ${rowMatch[1]}: ` : "";
   const rawMessage = rowMatch ? rowMatch[2] : message;
   const normalizedMessage = rawMessage
     .replace(/^(invalid_argument|already_exists|not_found|unauthenticated):\s*/i, "")
@@ -58,8 +67,8 @@ export function formatEmployeeImportMessage(message: string): string {
       .join(", ");
 
     return columns
-      ? `${rowPrefix}Проверьте таблицу: не хватает обязательных колонок ${columns}.`
-      : `${rowPrefix}Проверьте таблицу на соответствие формату данных.`;
+      ? `Проверьте таблицу: не хватает обязательных колонок ${columns}.`
+      : "Проверьте таблицу на соответствие формату данных.";
   }
 
   const translatedMessage = importErrorMessages.find(([pattern]) =>
@@ -67,12 +76,12 @@ export function formatEmployeeImportMessage(message: string): string {
   )?.[1];
 
   if (translatedMessage) {
-    return `${rowPrefix}${translatedMessage}`;
+    return translatedMessage;
   }
 
   if (message.startsWith("Import request failed")) {
     return "Не удалось выполнить импорт. Попробуйте еще раз.";
   }
 
-  return `${rowPrefix}${rawMessage}`;
+  return rawMessage;
 }

@@ -2,6 +2,7 @@
 
 import { Group, Stack, Text, Title } from "@mantine/core";
 import { useEffect } from "react";
+import type { CSSProperties } from "react";
 import type { ReactNode } from "react";
 
 import { appConfig } from "@/shared/config/app-config";
@@ -12,6 +13,7 @@ type PageHeaderProps = {
   documentTitle?: string;
   eyebrow?: string;
   title: string;
+  titleStyle?: CSSProperties;
 };
 
 export function PageHeader({
@@ -20,6 +22,7 @@ export function PageHeader({
   documentTitle,
   eyebrow,
   title,
+  titleStyle,
 }: PageHeaderProps) {
   useEffect(() => {
     if (documentTitle) {
@@ -35,7 +38,9 @@ export function PageHeader({
             {eyebrow}
           </Text>
         ) : null}
-        <Title order={2}>{title}</Title>
+        <Title order={2} style={titleStyle}>
+          {title}
+        </Title>
         {description ? (
           <Text c="dimmed" maw={760}>
             {description}
