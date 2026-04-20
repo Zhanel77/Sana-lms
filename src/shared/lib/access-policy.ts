@@ -11,6 +11,7 @@ type AccessPolicy = {
 
 export const ACCESS_POLICY = {
   actions: {
+    employeesImport: ["SA", "ADM", "HR"],
     organizationsManage: ["SA", "ADM"],
     employeesManage: ["SA", "ADM"],
     employeesView: ["SA", "ADM", "HR"],
@@ -33,8 +34,9 @@ export const ACCESS_POLICY = {
     settings: ["SA", "ADM", "HR", "EMP"],
   },
   pages: {
-    organizations: ["SA", "ADM"],
     employees: ["SA", "ADM", "HR"],
+    employeesImport: ["SA", "ADM"],
+    organizations: ["SA", "ADM"],
   },
 } as const satisfies AccessPolicy;
 
@@ -42,6 +44,10 @@ export const DEFAULT_PRIVATE_ROUTES = [
   {
     allowedRoles: ACCESS_POLICY.pages.organizations,
     href: "/organizations",
+  },
+  {
+    allowedRoles: ACCESS_POLICY.pages.employeesImport,
+    href: "/employees/import",
   },
   {
     allowedRoles: ACCESS_POLICY.pages.employees,

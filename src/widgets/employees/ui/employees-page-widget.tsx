@@ -18,7 +18,6 @@ import {
   TableTr,
   Text,
   TextInput,
-  useMantineTheme,
 } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
@@ -30,7 +29,6 @@ import {
 } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useSession } from "next-auth/react";
 
 import type { CreateEmployeeInput } from "@/entities/employee/model/employee";
 import {
@@ -41,8 +39,6 @@ import {
 import { useDZO } from "@/features/dzo/model/use-dzo";
 import { DeleteEmployeeModal } from "@/features/employees/ui/delete-employee-modal";
 import { EmployeeFormModal } from "@/features/employees/ui/employee-form-modal";
-import { UploadEmployeesModal } from "@/features/employees/ui/upload-employees-modal";
-import { PageHeader } from "@/shared/ui/page-header";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { semanticColors } from "@/shared/theme/tokens";
@@ -90,14 +86,12 @@ function StatusBadge({ isActive }: { isActive: boolean }) {
 
 export function EmployeesPageWidget() {
   const router = useRouter();
-  const { data: session } = useSession();
 
   const [search, setSearch] = useState("");
   const [dzoId, setDzoId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [createOpened, setCreateOpened] = useState(false);
-  const [uploadOpened, setUploadOpened] = useState(false);
   const [deleteOpened, setDeleteOpened] = useState(false);
 
   const [debouncedSearch] = useDebouncedValue(search, 400);
@@ -243,7 +237,7 @@ export function EmployeesPageWidget() {
               </Menu.Item>
               <Menu.Item
                 leftSection={<IconFileSpreadsheet size={16} />}
-                onClick={() => setUploadOpened(true)}
+                onClick={() => router.push("/employees/import")}
               >
                 таблицу сотрудников
               </Menu.Item>
@@ -476,10 +470,6 @@ export function EmployeesPageWidget() {
         onClose={() => setCreateOpened(false)}
         onSubmit={handleCreate}
         opened={createOpened}
-      />
-      <UploadEmployeesModal
-        onClose={() => setUploadOpened(false)}
-        opened={uploadOpened}
       />
       <DeleteEmployeeModal
         count={selectedIds.size}
