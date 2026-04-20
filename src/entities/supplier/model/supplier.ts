@@ -28,7 +28,9 @@ export const supplierSchema = z.object({
 });
 
 export type Supplier = z.infer<typeof supplierSchema>;
-export type CreateSupplierInput = Pick<Supplier, 'type' | 'name' | 'bin_or_iin' | 'local_content_pct' | 'budget_used' | 'budget_total' | 'is_active'>;
+
+export type CreateSupplierInput = Omit<Supplier, 'id' | 'client_id' | 'createdAt' | 'updatedAt'>;
+
 export type UpdateSupplierInput = Partial<CreateSupplierInput> & { is_active?: boolean };
 
 export interface SupplierFilters {
