@@ -25,19 +25,27 @@ import { notifications } from "@mantine/notifications";
 import {
   IconChevronDown,
   IconChevronUp,
+  IconDotsVertical,
   IconFileSpreadsheet,
+  IconPencil,
   IconSearch,
+  IconTrash,
   IconUserPlus,
 } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 
-import type { CreateEmployeeInput } from "@/entities/employee/model/employee";
+import type {
+  CreateEmployeeInput,
+  Employee,
+  UpdateEmployeeInput,
+} from "@/entities/employee/model/employee";
 import {
   useCreateEmployee,
   useDeleteEmployees,
   useEmployees,
+  useUpdateEmployee,
 } from "@/features/employees/model/use-employees";
 import { useDZO, useDZOForCurrentUser } from "@/features/dzo/model/use-dzo";
 import { DeleteEmployeeModal } from "@/features/employees/ui/delete-employee-modal";
@@ -109,6 +117,8 @@ export function EmployeesPageWidget() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [createOpened, setCreateOpened] = useState(false);
   const [deleteOpened, setDeleteOpened] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+  const [deletingEmployee, setDeletingEmployee] = useState<Employee | null>(null);
   // Аккордион: Set из dzoName которые свёрнуты
   const [collapsedDzo, setCollapsedDzo] = useState<Set<string>>(new Set());
 
@@ -127,6 +137,7 @@ export function EmployeesPageWidget() {
     dzoId: effectiveDzoId ?? undefined,
   });
   const createMutation = useCreateEmployee();
+  const updateMutation = useUpdateEmployee();
   const deleteMutation = useDeleteEmployees();
 
   const allEmployees = employeesQuery.data ?? [];
@@ -192,6 +203,44 @@ export function EmployeesPageWidget() {
       message: "Сотрудники удалены.",
       title: "Удалено",
     });
+  }
+
+  async function handleUpdate(values: UpdateEmployeeInput) {
+    if (!editingEmployee) return;
+    try {
+      await updateMutation.mutateAsync({ id: editingEmployee.id, input: values });
+      setEditingEmployee(null);
+      notifications.show({
+        color: "success",
+        message: "Сотрудник обновлён.",
+        title: "Обновлено",
+      });
+    } catch {
+      notifications.show({
+        color: "error",
+        message: "Не удалось обновить сотрудника.",
+        title: "Ошибка",
+      });
+    }
+  }
+
+  async function handleDeleteSingle() {
+    if (!deletingEmployee) return;
+    try {
+      await deleteMutation.mutateAsync([deletingEmployee.id]);
+      setDeletingEmployee(null);
+      notifications.show({
+        color: "success",
+        message: "Сотрудник удалён.",
+        title: "Удалено",
+      });
+    } catch {
+      notifications.show({
+        color: "error",
+        message: "Не удалось удалить сотрудника.",
+        title: "Ошибка",
+      });
+    }
   }
 
   const statusOptions = [
@@ -488,6 +537,7 @@ export function EmployeesPageWidget() {
                         >
                           Статус
                         </TableTh>
+                        <TableTh style={{ width: 48 }} />
                       </TableTr>
                     </TableThead>
                     <TableTbody>
@@ -553,6 +603,33 @@ export function EmployeesPageWidget() {
                           <TableTd style={{ width: COL_STATUS }}>
                             <StatusBadge isActive={emp.isActive} />
                           </TableTd>
+                          <TableTd
+                            style={{ width: 48 }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Menu position="bottom-end" shadow="sm" withinPortal>
+                              <Menu.Target>
+                                <ActionIcon variant="subtle" color="gray" size="sm">
+                                  <IconDotsVertical size={16} />
+                                </ActionIcon>
+                              </Menu.Target>
+                              <Menu.Dropdown>
+                                <Menu.Item
+                                  leftSection={<IconPencil size={15} />}
+                                  onClick={() => setEditingEmployee(emp)}
+                                >
+                                  Изменить
+                                </Menu.Item>
+                                <Menu.Item
+                                  leftSection={<IconTrash size={15} />}
+                                  color="red"
+                                  onClick={() => setDeletingEmployee(emp)}
+                                >
+                                  Удалить
+                                </Menu.Item>
+                              </Menu.Dropdown>
+                            </Menu>
+                          </TableTd>
                         </TableTr>
                       ))}
                     </TableTbody>
@@ -580,6 +657,26 @@ export function EmployeesPageWidget() {
         onClose={() => setDeleteOpened(false)}
         onConfirm={handleDelete}
         opened={deleteOpened}
+      />
+      {/* Редактирование одного сотрудника */}
+      <EmployeeFormModal
+        dzoOptions={dzoFormOptions}
+        dzoLocked={isHR}
+        initialValue={editingEmployee ?? undefined}
+        loading={updateMutation.isPending}
+        mode="edit"
+        onClose={() => setEditingEmployee(null)}
+        onSubmit={handleUpdate}
+        opened={Boolean(editingEmployee)}
+        canAssignRole={canManage}
+      />
+      {/* Удаление одного сотрудника */}
+      <DeleteEmployeeModal
+        count={1}
+        loading={deleteMutation.isPending}
+        onClose={() => setDeletingEmployee(null)}
+        onConfirm={handleDeleteSingle}
+        opened={Boolean(deletingEmployee)}
       />
     </Stack>
   );
