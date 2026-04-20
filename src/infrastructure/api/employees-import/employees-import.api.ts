@@ -18,7 +18,7 @@ export type UploadEmployeeRow = {
   birth_date?: string | null;
   department?: string | null;
   direction?: string | null;
-  dzo_id: string;
+  dzo_name: string;
   email: string;
   errors: string[];
   full_name: string;

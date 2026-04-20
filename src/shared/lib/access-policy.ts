@@ -11,7 +11,7 @@ type AccessPolicy = {
 
 export const ACCESS_POLICY = {
   actions: {
-    employeesImport: ["SA", "ADM", "HR"],
+    employeesImport: ["SA", "ADM"],
     organizationsManage: ["SA", "ADM"],
     employeesManage: ["SA", "ADM"],
     employeesView: ["SA", "ADM", "HR"],

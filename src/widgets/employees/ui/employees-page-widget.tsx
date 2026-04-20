@@ -108,6 +108,7 @@ export function EmployeesPageWidget() {
   const { data: session } = useSession();
   const roles = session?.roles ?? [];
 
+  // ACCESS_POLICY: только SA и ADM могут управлять сотрудниками (создавать, редактировать, удалять)
   const canManage = hasAnyRole(roles, ACCESS_POLICY.actions.employeesManage);
   const canFilterByDzo = hasAnyRole(roles, ["SA", "ADM"]);
   const isHR = !canFilterByDzo;
@@ -282,8 +283,10 @@ export function EmployeesPageWidget() {
             Управление сотрудниками клиента и их организационной принадлежностью.
           </Text>
         </Box>
-        <Group gap="sm" align="center" mt={rem(4)}>
-          {canManage && (
+
+        {/* ACCESS_POLICY.actions.employeesManage: кнопки добавления/удаления только для SA и ADM */}
+        {canManage && (
+          <Group gap="sm" align="center" mt={rem(4)}>
             <Button
               onClick={() => hasSelection && setDeleteOpened(true)}
               style={{
@@ -298,39 +301,37 @@ export function EmployeesPageWidget() {
             >
               Удалить
             </Button>
-          )}
-          <Menu position="bottom-end" shadow="sm">
-            <Menu.Target>
-              <Button
-                rightSection={<IconChevronDown size={16} />}
-                style={{
-                  background: semanticColors.primary,
-                  borderRadius: 8,
-                  height: 38,
-                  fontWeight: 600,
-                }}
-              >
-                Добавить
-              </Button>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item
-                leftSection={<IconUserPlus size={16} />}
-                onClick={() => setCreateOpened(true)}
-              >
-                одного сотрудника
-              </Menu.Item>
-              {canManage && (
+            <Menu position="bottom-end" shadow="sm">
+              <Menu.Target>
+                <Button
+                  rightSection={<IconChevronDown size={16} />}
+                  style={{
+                    background: semanticColors.primary,
+                    borderRadius: 8,
+                    height: 38,
+                    fontWeight: 600,
+                  }}
+                >
+                  Добавить
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item
+                  leftSection={<IconUserPlus size={16} />}
+                  onClick={() => setCreateOpened(true)}
+                >
+                  одного сотрудника
+                </Menu.Item>
                 <Menu.Item
                   leftSection={<IconFileSpreadsheet size={16} />}
                   onClick={() => router.push("/employees/import")}
                 >
                   таблицу сотрудников
                 </Menu.Item>
-              )}
-            </Menu.Dropdown>
-          </Menu>
-        </Group>
+              </Menu.Dropdown>
+            </Menu>
+          </Group>
+        )}
       </Group>
 
       {/* Filters */}
@@ -462,24 +463,28 @@ export function EmployeesPageWidget() {
                       {dzoEmployees.length} сотр.
                     </Text>
                   </Group>
-                  <Button
-                    size="xs"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setCreateOpened(true);
-                    }}
-                    style={{
-                      background: semanticColors.primary,
-                      borderRadius: 8,
-                      fontWeight: 600,
-                      fontSize: rem(13),
-                      height: 32,
-                      paddingLeft: 14,
-                      paddingRight: 14,
-                    }}
-                  >
-                    Добавить
-                  </Button>
+
+                  {/* ACCESS_POLICY.actions.employeesManage: кнопка «Добавить» в шапке группы только для SA и ADM */}
+                  {canManage && (
+                    <Button
+                      size="xs"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setCreateOpened(true);
+                      }}
+                      style={{
+                        background: semanticColors.primary,
+                        borderRadius: 8,
+                        fontWeight: 600,
+                        fontSize: rem(13),
+                        height: 32,
+                        paddingLeft: 14,
+                        paddingRight: 14,
+                      }}
+                    >
+                      Добавить
+                    </Button>
+                  )}
                 </Group>
 
                 {/* Таблица — сворачивается */}
@@ -487,23 +492,26 @@ export function EmployeesPageWidget() {
                   <Table style={{ tableLayout: "fixed", width: "100%" }}>
                     <TableThead>
                       <TableTr>
-                        <TableTh style={{ width: COL_CHECKBOX }}>
-                          <Checkbox
-                            checked={allSelected}
-                            indeterminate={someSelected}
-                            onChange={() => {
-                              setSelectedIds((prev) => {
-                                const next = new Set(prev);
-                                if (allSelected)
-                                  dzoEmployees.forEach((e) => next.delete(e.id));
-                                else dzoEmployees.forEach((e) => next.add(e.id));
-                                return next;
-                              });
-                            }}
-                            radius="sm"
-                            styles={{ input: { cursor: "pointer", borderRadius: 4 } }}
-                          />
-                        </TableTh>
+                        {/* ACCESS_POLICY.actions.employeesManage: чекбоксы только для SA и ADM */}
+                        {canManage && (
+                          <TableTh style={{ width: COL_CHECKBOX }}>
+                            <Checkbox
+                              checked={allSelected}
+                              indeterminate={someSelected}
+                              onChange={() => {
+                                setSelectedIds((prev) => {
+                                  const next = new Set(prev);
+                                  if (allSelected)
+                                    dzoEmployees.forEach((e) => next.delete(e.id));
+                                  else dzoEmployees.forEach((e) => next.add(e.id));
+                                  return next;
+                                });
+                              }}
+                              radius="sm"
+                              styles={{ input: { cursor: "pointer", borderRadius: 4 } }}
+                            />
+                          </TableTh>
+                        )}
                         <TableTh
                           style={{
                             width: COL_NAME,
@@ -540,17 +548,20 @@ export function EmployeesPageWidget() {
                         >
                           Статус
                         </TableTh>
-                        <TableTh
-                          style={{
-                            width: COL_ACTION,
-                            color: HEADER_COLOR,
-                            fontSize: rem(13),
-                            textAlign: "right",
-                            paddingRight: rem(16),
-                          }}
-                        >
-                          Действие
-                        </TableTh>
+                        {/* ACCESS_POLICY.actions.employeesManage: колонка «Действие» только для SA и ADM */}
+                        {canManage && (
+                          <TableTh
+                            style={{
+                              width: COL_ACTION,
+                              color: HEADER_COLOR,
+                              fontSize: rem(13),
+                              textAlign: "right",
+                              paddingRight: rem(16),
+                            }}
+                          >
+                            Действие
+                          </TableTh>
+                        )}
                       </TableTr>
                     </TableThead>
                     <TableTbody>
@@ -560,35 +571,38 @@ export function EmployeesPageWidget() {
                           onClick={() => router.push(`/employees/${emp.id}`)}
                           style={{ cursor: "pointer" }}
                         >
-                          <TableTd
-                            style={{ width: COL_CHECKBOX }}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <Checkbox
-                              checked={selectedIds.has(emp.id)}
-                              onChange={() =>
-                                setSelectedIds((prev) => {
-                                  const next = new Set(prev);
-                                  if (next.has(emp.id)) next.delete(emp.id);
-                                  else next.add(emp.id);
-                                  return next;
-                                })
-                              }
-                              radius="sm"
-                              styles={{
-                                input: {
-                                  cursor: "pointer",
-                                  borderRadius: 4,
-                                  backgroundColor: selectedIds.has(emp.id)
-                                    ? semanticColors.primary
-                                    : undefined,
-                                  borderColor: selectedIds.has(emp.id)
-                                    ? semanticColors.primary
-                                    : undefined,
-                                },
-                              }}
-                            />
-                          </TableTd>
+                          {/* ACCESS_POLICY.actions.employeesManage: чекбокс строки только для SA и ADM */}
+                          {canManage && (
+                            <TableTd
+                              style={{ width: COL_CHECKBOX }}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Checkbox
+                                checked={selectedIds.has(emp.id)}
+                                onChange={() =>
+                                  setSelectedIds((prev) => {
+                                    const next = new Set(prev);
+                                    if (next.has(emp.id)) next.delete(emp.id);
+                                    else next.add(emp.id);
+                                    return next;
+                                  })
+                                }
+                                radius="sm"
+                                styles={{
+                                  input: {
+                                    cursor: "pointer",
+                                    borderRadius: 4,
+                                    backgroundColor: selectedIds.has(emp.id)
+                                      ? semanticColors.primary
+                                      : undefined,
+                                    borderColor: selectedIds.has(emp.id)
+                                      ? semanticColors.primary
+                                      : undefined,
+                                  },
+                                }}
+                              />
+                            </TableTd>
+                          )}
                           <TableTd style={{ width: COL_NAME }}>
                             <Text
                               style={{ fontSize: rem(14), color: "#1A1A1A" }}
@@ -616,37 +630,40 @@ export function EmployeesPageWidget() {
                           <TableTd style={{ width: COL_STATUS }}>
                             <StatusBadge isActive={emp.isActive} />
                           </TableTd>
-                          <TableTd
-                            style={{
-                              width: COL_ACTION,
-                              textAlign: "right",
-                              paddingRight: rem(12),
-                            }}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <Menu position="bottom-end" shadow="sm" withinPortal>
-                              <Menu.Target>
-                                <ActionIcon variant="subtle" color="gray" size="sm">
-                                  <IconDotsVertical size={16} />
-                                </ActionIcon>
-                              </Menu.Target>
-                              <Menu.Dropdown>
-                                <Menu.Item
-                                  leftSection={<IconPencil size={15} />}
-                                  onClick={() => setEditingEmployee(emp)}
-                                >
-                                  Изменить
-                                </Menu.Item>
-                                <Menu.Item
-                                  leftSection={<IconTrash size={15} />}
-                                  color="red"
-                                  onClick={() => setDeletingEmployee(emp)}
-                                >
-                                  Удалить
-                                </Menu.Item>
-                              </Menu.Dropdown>
-                            </Menu>
-                          </TableTd>
+                          {/* ACCESS_POLICY.actions.employeesManage: меню действий только для SA и ADM */}
+                          {canManage && (
+                            <TableTd
+                              style={{
+                                width: COL_ACTION,
+                                textAlign: "right",
+                                paddingRight: rem(12),
+                              }}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Menu position="bottom-end" shadow="sm" withinPortal>
+                                <Menu.Target>
+                                  <ActionIcon variant="subtle" color="gray" size="sm">
+                                    <IconDotsVertical size={16} />
+                                  </ActionIcon>
+                                </Menu.Target>
+                                <Menu.Dropdown>
+                                  <Menu.Item
+                                    leftSection={<IconPencil size={15} />}
+                                    onClick={() => setEditingEmployee(emp)}
+                                  >
+                                    Изменить
+                                  </Menu.Item>
+                                  <Menu.Item
+                                    leftSection={<IconTrash size={15} />}
+                                    color="red"
+                                    onClick={() => setDeletingEmployee(emp)}
+                                  >
+                                    Удалить
+                                  </Menu.Item>
+                                </Menu.Dropdown>
+                              </Menu>
+                            </TableTd>
+                          )}
                         </TableTr>
                       ))}
                     </TableTbody>
@@ -658,43 +675,47 @@ export function EmployeesPageWidget() {
         </Stack>
       )}
 
-      <EmployeeFormModal
-        dzoOptions={dzoFormOptions}
-        dzoLocked={isHR}
-        loading={createMutation.isPending}
-        mode="create"
-        onClose={() => setCreateOpened(false)}
-        onSubmit={handleCreate}
-        opened={createOpened}
-        canAssignRole={canManage}
-      />
-      <DeleteEmployeeModal
-        count={selectedIds.size}
-        loading={deleteMutation.isPending}
-        onClose={() => setDeleteOpened(false)}
-        onConfirm={handleDelete}
-        opened={deleteOpened}
-      />
-      {/* Редактирование одного сотрудника */}
-      <EmployeeFormModal
-        dzoOptions={dzoFormOptions}
-        dzoLocked={isHR}
-        initialValue={editingEmployee ?? undefined}
-        loading={updateMutation.isPending}
-        mode="edit"
-        onClose={() => setEditingEmployee(null)}
-        onSubmit={handleUpdate}
-        opened={Boolean(editingEmployee)}
-        canAssignRole={canManage}
-      />
-      {/* Удаление одного сотрудника */}
-      <DeleteEmployeeModal
-        count={1}
-        loading={deleteMutation.isPending}
-        onClose={() => setDeletingEmployee(null)}
-        onConfirm={handleDeleteSingle}
-        opened={Boolean(deletingEmployee)}
-      />
+      {canManage && (
+        <>
+          <EmployeeFormModal
+            dzoOptions={dzoFormOptions}
+            dzoLocked={isHR}
+            loading={createMutation.isPending}
+            mode="create"
+            onClose={() => setCreateOpened(false)}
+            onSubmit={handleCreate}
+            opened={createOpened}
+            canAssignRole={canManage}
+          />
+          <DeleteEmployeeModal
+            count={selectedIds.size}
+            loading={deleteMutation.isPending}
+            onClose={() => setDeleteOpened(false)}
+            onConfirm={handleDelete}
+            opened={deleteOpened}
+          />
+          {/* Редактирование одного сотрудника */}
+          <EmployeeFormModal
+            dzoOptions={dzoFormOptions}
+            dzoLocked={isHR}
+            initialValue={editingEmployee ?? undefined}
+            loading={updateMutation.isPending}
+            mode="edit"
+            onClose={() => setEditingEmployee(null)}
+            onSubmit={handleUpdate}
+            opened={Boolean(editingEmployee)}
+            canAssignRole={canManage}
+          />
+          {/* Удаление одного сотрудника */}
+          <DeleteEmployeeModal
+            count={1}
+            loading={deleteMutation.isPending}
+            onClose={() => setDeletingEmployee(null)}
+            onConfirm={handleDeleteSingle}
+            opened={Boolean(deletingEmployee)}
+          />
+        </>
+      )}
     </Stack>
   );
 }

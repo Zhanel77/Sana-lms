@@ -36,7 +36,11 @@ export function EmployeeDetailWidget({ id }: { id: string }) {
   const dzoQuery = useDZO();
   const { data: session } = useSession();
   const roles = session?.roles ?? [];
-  const canAssignRole = hasAnyRole(roles, ACCESS_POLICY.actions.employeesManage);
+
+  // ACCESS_POLICY.actions.employeesManage: редактирование доступно только SA и ADM
+  const canManage = hasAnyRole(roles, ACCESS_POLICY.actions.employeesManage);
+  const canAssignRole = canManage;
+
   const [editOpened, setEditOpened] = useState(false);
 
   const dzoFormOptions = (dzoQuery.data ?? []).map((d) => ({
@@ -104,13 +108,17 @@ export function EmployeeDetailWidget({ id }: { id: string }) {
         >
           Назад
         </Button>
-        <Button
-          leftSection={<IconPencil size={16} />}
-          onClick={() => setEditOpened(true)}
-          style={{ background: semanticColors.primary }}
-        >
-          Редактировать
-        </Button>
+
+        {/* ACCESS_POLICY.actions.employeesManage: кнопка «Редактировать» только для SA и ADM */}
+        {canManage && (
+          <Button
+            leftSection={<IconPencil size={16} />}
+            onClick={() => setEditOpened(true)}
+            style={{ background: semanticColors.primary }}
+          >
+            Редактировать
+          </Button>
+        )}
       </Group>
 
       <Group justify="space-between" mb={rem(8)}>
@@ -166,7 +174,8 @@ export function EmployeeDetailWidget({ id }: { id: string }) {
         <InfoRow label="Краткое имя" value={employee.shortName} />
       </Stack>
 
-      {editOpened && (
+      {/* ACCESS_POLICY.actions.employeesManage: модалка редактирования только для SA и ADM */}
+      {canManage && editOpened && (
         <EmployeeFormModal
           canAssignRole={canAssignRole}
           dzoOptions={dzoFormOptions}
