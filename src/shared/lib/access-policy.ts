@@ -37,6 +37,7 @@ export const ACCESS_POLICY = {
     employees: ["SA", "ADM", "HR"],
     employeesImport: ["SA", "ADM"],
     organizations: ["SA", "ADM"],
+    contracts: ["SA", "ADM"],
   },
 } as const satisfies AccessPolicy;
 
@@ -52,6 +53,10 @@ export const DEFAULT_PRIVATE_ROUTES = [
   {
     allowedRoles: ACCESS_POLICY.pages.employees,
     href: "/employees",
+  },
+  {
+    allowedRoles: ACCESS_POLICY.pages.contracts, 
+    href: "/contracts",
   },
 ] as const;
 
