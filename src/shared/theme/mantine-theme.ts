@@ -1,4 +1,4 @@
-import { Button, Card, Paper, createTheme, rem } from "@mantine/core";
+import { Button, Card, NavLink, Paper, createTheme, rem } from "@mantine/core";
 
 import {
   errorColors,
@@ -15,7 +15,7 @@ export const mantineTheme = createTheme({
   black: semanticColors.textBlack,
   primaryColor: "primary",
   primaryShade: { dark: 8, light: 7 },
-  fontFamily: "var(--font-manrope), sans-serif",
+  fontFamily: "var(--font-roboto), sans-serif",
   fontFamilyMonospace: "var(--font-ibm-plex-mono), monospace",
   defaultRadius: "md",
   colors: {
@@ -45,29 +45,17 @@ export const mantineTheme = createTheme({
     xl: rem(32),
   },
   headings: {
-    fontFamily: "var(--font-manrope), sans-serif",
+    fontFamily: "var(--font-roboto), sans-serif",
     sizes: {
-      h1: {
-        fontSize: rem(36),
-        lineHeight: "1.1",
-        fontWeight: "700",
-      },
-      h2: {
-        fontSize: rem(30),
-        lineHeight: "1.15",
-        fontWeight: "700",
-      },
-      h3: {
-        fontSize: rem(24),
-        lineHeight: "1.2",
-        fontWeight: "700",
-      },
+      h1: { fontSize: rem(24), lineHeight: "1.3", fontWeight: "700" },
+      h2: { fontSize: rem(18), lineHeight: "1.4", fontWeight: "700" },
+      h3: { fontSize: rem(16), lineHeight: "1.4", fontWeight: "700" },
     },
   },
   components: {
     Button: Button.extend({
       defaultProps: {
-        radius: "md",
+        radius: "sm",
         size: "md",
       },
     }),
@@ -83,6 +71,16 @@ export const mantineTheme = createTheme({
         p: "lg",
         radius: "lg",
         withBorder: true,
+      },
+    }),
+    NavLink: NavLink.extend({
+      styles: {
+        root: {
+          borderRadius: rem(8),
+          fontFamily: "var(--font-roboto), sans-serif",
+          fontSize: rem(14),
+          fontWeight: 500,
+        },
       },
     }),
   },

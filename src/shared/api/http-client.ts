@@ -18,7 +18,7 @@ type RequestOptions = {
   method?: HttpMethod;
 };
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+const API_BASE_URL = process.env.NEXT_PUBLIC_ENCORE_API_URL ?? "";
 
 async function parseJsonSafely(response: Response): Promise<unknown> {
   const text = await response.text();
