@@ -1,5 +1,6 @@
 import { getEncoreClient } from "@/infrastructure/api/encore/client";
 import { mapSupplierDto } from "@/entities/supplier/lib/supplier.mapper";
+import { notifications } from "@mantine/notifications";
 import type {
   Supplier,
   CreateSupplierInput,
@@ -35,9 +36,28 @@ export async function updateSupplier(id: string, data: UpdateSupplierInput): Pro
     type: data.type ?? "LEGAL",
     bin_or_iin: data.bin_or_iin ?? "",
     local_content_pct: data.local_content_pct ?? 0,
+    // "is_active":: data.is_active,
   });
 }
 
 export async function deleteSupplier(id: string): Promise<void> {
   await getEncoreClient().suppliers.DeleteSupplier(id);
+}
+
+export async function importSuppliers(file: File): Promise<{ imported: number; failed: number }> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  // базовый клиент, тк типизированный клиент Encore 
+  // часто требует JSON, а для файлов нужен multipart/form-data.
+  const response = await fetch('/api/suppliers/import', { // заменишь на правильный путь, когда Даниял даст эндпоинт
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error('Ошибка при импорте файла');
+  }
+
+  return response.json();
 }

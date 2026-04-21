@@ -142,26 +142,26 @@ export function SupplierFormModal({
             radius="sm"
           />
 
-          <Group justify="space-between" p="sm" style={{ background: '#F8F9FA', borderRadius: 10 }}>
-            <Text size="sm" fw={500}>Статус</Text>
-            <Switch 
-              color={form.values.is_active ? "green" : "red"} 
-              
-              thumbIcon={null} 
-              
-              styles={{
-                track: {
-                  backgroundColor: form.values.is_active ? undefined : 'var(--mantine-color-red-filled)',
-                  borderColor: form.values.is_active ? undefined : 'var(--mantine-color-red-filled)',
-                }
-              }}
-              
-              checked={form.values.is_active}
-              onChange={(event) => form.setFieldValue('is_active', event.currentTarget.checked)}
-              radius="sm"
-              size="md"
-            />
-          </Group>
+          {/* Статус показываем ТОЛЬКО при редактировании */}
+          {mode === "edit" && (
+            <Group justify="space-between" p="sm" style={{ background: '#F8F9FA', borderRadius: 10 }}>
+              <Text size="sm" fw={500}>Статус</Text>
+              <Switch 
+                color={form.values.is_active ? "green" : "red"} 
+                thumbIcon={null} 
+                styles={{
+                  track: {
+                    backgroundColor: form.values.is_active ? undefined : 'var(--mantine-color-red-filled)',
+                    borderColor: form.values.is_active ? undefined : 'var(--mantine-color-red-filled)',
+                  }
+                }}
+                checked={form.values.is_active}
+                onChange={(event) => form.setFieldValue('is_active', event.currentTarget.checked)}
+                radius="sm"
+                size="md"
+              />
+            </Group>
+          )}
           
           <Group justify="flex-end" mt="xl" gap="md" wrap="nowrap">
             {mode === "edit" && (
