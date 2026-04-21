@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Contract } from "@/entities/contract/model/contract.types";
 import styles from "@/features/contracts/create-contract/ui/create-contract-modal.module.scss";
 import { ContractHistoryTable } from "@/features/contracts/history/ui/contract-history-modal";
+import { getContractHistory } from "@/infrastructure/api/contracts/contracts-api";
 import {
   EditAmendmentModal,
   type EditableAmendment,
@@ -12,6 +13,7 @@ import {
   AmendmentModal,
   type AmendmentFormValues,
 } from "@/features/contracts/amendment-form/ui/amendment-form-modal";
+
 
 interface Props {
   contract: Contract;
@@ -78,8 +80,27 @@ export function EditContractForm({
   );
 
   const [history, setHistory] = useState(contract.history ?? []);
-  const [selectedAmendment, setSelectedAmendment] =
-    useState<EditableAmendment | null>(null);
+const [selectedAmendment, setSelectedAmendment] =
+  useState<EditableAmendment | null>(null);
+
+useEffect(() => {
+  let isMounted = true;
+
+  async function loadContractHistory() {
+    const historyItems = await getContractHistory(contract.id);
+
+    if (isMounted) {
+      setHistory(historyItems);
+    }
+  }
+
+  void loadContractHistory();
+
+  return () => {
+    isMounted = false;
+  };
+}, [contract.id]);
+
   const [isEditAmendmentOpen, setIsEditAmendmentOpen] = useState(false);
   const [isCreateAmendmentOpen, setIsCreateAmendmentOpen] = useState(false);
 
@@ -470,3 +491,7 @@ function formatDisplayDate(value: string): string {
   if (!value) return "";
   return new Intl.DateTimeFormat("ru-RU").format(new Date(value));
 }
+
+
+
+

@@ -5,6 +5,7 @@ import type {
 } from "@/entities/contract/model/contract.types";
 import type { CreateContractPayload } from "@/features/contracts/create-contract/model/create-contract.types";
 import { contractsMock } from "@/infrastructure/mocks/contracts.mock";
+import { httpClient } from "@/shared/api/http-client";
 
 interface CreateAmendmentPayload {
   number: string;
@@ -79,17 +80,97 @@ export async function createContractAmendment(
 export async function getContractHistory(
   contractId: string,
 ): Promise<ContractHistoryItem[]> {
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  try {
+    const response = await httpClient.get<unknown>(
+      `/contracts-suppliers/${contractId}/history`,
+    );
 
-  for (const group of contractsMock) {
-    const contract = group.contracts.find((item) => item.id === contractId);
+    return extractContractHistory(response);
+  } catch {
+    await new Promise((resolve) => setTimeout(resolve, 200));
 
-    if (contract) {
-      return contract.history ?? [];
+    for (const group of contractsMock) {
+      const contract = group.contracts.find((item) => item.id === contractId);
+
+      if (contract) {
+        return contract.history ?? [];
+      }
+    }
+
+    return [];
+  }
+}
+
+function extractContractHistory(payload: unknown): ContractHistoryItem[] {
+  if (Array.isArray(payload)) {
+    return payload.map(normalizeContractHistoryItem).filter(Boolean);
+  }
+
+  if (typeof payload === "object" && payload !== null) {
+    const history = "history" in payload ? payload.history : undefined;
+    const items = "items" in payload ? payload.items : undefined;
+
+    if (Array.isArray(history)) {
+      return history.map(normalizeContractHistoryItem).filter(Boolean);
+    }
+
+    if (Array.isArray(items)) {
+      return items.map(normalizeContractHistoryItem).filter(Boolean);
     }
   }
 
   return [];
+}
+
+function normalizeContractHistoryItem(
+  item: unknown,
+): ContractHistoryItem | null {
+  if (typeof item !== "object" || item === null) {
+    return null;
+  }
+
+  const record = item as Record<string, unknown>;
+
+  const id = getString(record.id) ?? crypto.randomUUID();
+  const date =
+    getString(record.date) ??
+    getString(record.created_at) ??
+    new Date().toISOString();
+  const user =
+    getString(record.user) ?? getString(record.user_name) ?? "Система";
+  const action = getHistoryAction(record.action);
+  const changes =
+    getString(record.changes) ??
+    getString(record.description) ??
+    getString(record.message) ??
+    "";
+
+  return {
+    id,
+    date,
+    user,
+    action,
+    changes,
+  };
+}
+
+function getString(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value : null;
+}
+
+function getHistoryAction(value: unknown): ContractHistoryItem["action"] {
+  switch (value) {
+    case "CREATED":
+    case "UPDATED":
+    case "AMENDMENT_ADDED":
+    case "AMENDMENT_UPDATED":
+    case "AMENDMENT_DELETED":
+    case "FILE_UPLOADED":
+    case "IGNORE_EXPIRING_SOON":
+      return value;
+    default:
+      return "UPDATED";
+  }
 }
 
 export async function uploadContractFile(
