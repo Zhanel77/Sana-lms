@@ -4,16 +4,16 @@ import { hasAnyRole } from "@/shared/lib/rbac";
 
 const PROTECTED_ZONES = [
   {
+    allowedRoles: ACCESS_POLICY.pages.employeesImport,
+    href: "/employees/import",
+  },
+  {
     allowedRoles: ACCESS_POLICY.pages.organizations,
     href: "/organizations",
   },
   {
     allowedRoles: ACCESS_POLICY.pages.employees,
     href: "/employees",
-  },
-  {
-    allowedRoles: ACCESS_POLICY.pages.employeesImport,
-    href: "/employees/import",
   },
 ] as const;
 
