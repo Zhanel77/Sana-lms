@@ -18,11 +18,8 @@ type RequestOptions = {
   method?: HttpMethod;
 };
 
-<<<<<<< HEAD
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
-=======
->>>>>>> feat/contracts-suppliers-actions
 async function parseJsonSafely(response: Response): Promise<unknown> {
   const text = await response.text();
 
@@ -69,7 +66,6 @@ export const httpClient = {
   get<T>(url: string, options?: Omit<RequestOptions, "body" | "method">) {
     return request<T>(url, { ...options, method: "GET" });
   },
-<<<<<<< HEAD
   post<T>(
     url: string,
     body?: unknown,
@@ -82,19 +78,12 @@ export const httpClient = {
     body?: unknown,
     options?: Omit<RequestOptions, "body" | "method">,
   ) {
-=======
-  post<T>(url: string, body?: unknown, options?: Omit<RequestOptions, "body" | "method">) {
-    return request<T>(url, { ...options, method: "POST", body });
-  },
-  patch<T>(url: string, body?: unknown, options?: Omit<RequestOptions, "body" | "method">) {
->>>>>>> feat/contracts-suppliers-actions
     return request<T>(url, { ...options, method: "PATCH", body });
   },
   delete<T>(url: string, options?: Omit<RequestOptions, "body" | "method">) {
     return request<T>(url, { ...options, method: "DELETE" });
   },
 };
-<<<<<<< HEAD
 
 function authRequest<T>(
   url: string,
@@ -142,5 +131,3 @@ export const authHttpClient = {
     return authRequest<T>(url, accessToken, { ...options, method: "DELETE" });
   },
 };
-=======
->>>>>>> feat/contracts-suppliers-actions

@@ -1,13 +1,5 @@
-<<<<<<< HEAD
-export type ContractStatus =
-  | "ACTIVE"
-  | "EXPIRING_SOON"
-  | "EXPIRED";
-  
-=======
 export type ContractStatus = "ACTIVE" | "EXPIRING_SOON" | "EXPIRED";
 
->>>>>>> feat/contracts-suppliers-actions
 export interface ContractAmendment {
   id: string;
   number: string;
@@ -16,8 +8,6 @@ export interface ContractAmendment {
   fileName: string | null;
 }
 
-<<<<<<< HEAD
-=======
 export type ContractHistoryAction =
   | "CREATED"
   | "UPDATED"
@@ -35,7 +25,6 @@ export interface ContractHistoryItem {
   changes: string;
 }
 
->>>>>>> feat/contracts-suppliers-actions
 export interface Contract {
   id: string;
   supplierId: string;
@@ -56,12 +45,9 @@ export interface Contract {
 
   fileName: string | null;
   amendments: ContractAmendment[];
-<<<<<<< HEAD
-=======
   history: ContractHistoryItem[];
 
   ignoredExpiringSoon?: boolean;
->>>>>>> feat/contracts-suppliers-actions
 
   status: ContractStatus;
 }

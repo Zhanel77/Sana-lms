@@ -2,15 +2,13 @@
 
 import { Group, Loader, Paper, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
+import { useSession } from "next-auth/react";
 import { useState } from "react";
 
 import type {
   CreateOrganizationInput,
   Organization,
 } from "@/entities/organization/model/organization";
-import { DeleteOrganizationModal } from "@/features/organizations/ui/delete-organization-modal";
-import { OrganizationDetailsDrawer } from "@/features/organizations/ui/organization-details-drawer";
-import { OrganizationFormModal } from "@/features/organizations/ui/organization-form-modal";
 import {
   useCreateOrganization,
   useDeleteOrganization,
@@ -18,10 +16,15 @@ import {
   useOrganizations,
   useUpdateOrganization,
 } from "@/features/organizations/model/use-organizations";
+import { DeleteOrganizationModal } from "@/features/organizations/ui/delete-organization-modal";
+import { OrganizationDetailsDrawer } from "@/features/organizations/ui/organization-details-drawer";
+import { OrganizationFormModal } from "@/features/organizations/ui/organization-form-modal";
 import { AppButton } from "@/shared/ui/app-button";
 import { AppTable } from "@/shared/ui/app-table";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
+import { ACCESS_POLICY } from "@/shared/lib/access-policy";
+import { hasAnyRole } from "@/shared/lib/rbac";
 import { PageHeader } from "@/shared/ui/page-header";
 import { StatusBadge } from "@/shared/ui/status-badge";
 
@@ -40,28 +43,29 @@ function formatOrganizationType(type: Organization["type"]): string {
   return labelMap[type];
 }
 
-export default function OrganizationsPage() {
+export function OrganizationsPageWidget() {
   const organizationsQuery = useOrganizations();
   const createOrganizationMutation = useCreateOrganization();
   const updateOrganizationMutation = useUpdateOrganization();
   const deleteOrganizationMutation = useDeleteOrganization();
+  const { data: session } = useSession();
 
   const [createOpened, setCreateOpened] = useState(false);
-<<<<<<< HEAD
   const [editingOrganization, setEditingOrganization] = useState<Organization | null>(
     null,
   );
   const [deletingOrganization, setDeletingOrganization] = useState<Organization | null>(
     null,
   );
-=======
-  const [editingOrganization, setEditingOrganization] = useState<Organization | null>(null);
-  const [deletingOrganization, setDeletingOrganization] = useState<Organization | null>(null);
->>>>>>> feat/contracts-suppliers-actions
   const [detailsOrganizationId, setDetailsOrganizationId] = useState<string | null>(null);
 
   const detailsQuery = useOrganizationDetails(detailsOrganizationId);
   const organizations = organizationsQuery.data ?? [];
+  const roles = session?.roles ?? [];
+  const canManageOrganizations = hasAnyRole(
+    roles,
+    ACCESS_POLICY.actions.organizationsManage,
+  );
 
   async function handleCreate(values: CreateOrganizationInput) {
     await createOrganizationMutation.mutateAsync(values);
@@ -108,9 +112,17 @@ export default function OrganizationsPage() {
     <Stack gap="lg" maw={1200} mx="auto">
       <PageHeader
         actions={
-          <AppButton onClick={() => setCreateOpened(true)}>Create organization</AppButton>
+          canManageOrganizations ? (
+            <AppButton onClick={() => setCreateOpened(true)}>
+              Create organization
+            </AppButton>
+          ) : null
         }
-        description="A small CRUD spike connected to the local Encore backend through a generated TypeScript client."
+        description={
+          canManageOrganizations
+            ? "A small CRUD spike connected to the local Encore backend through a generated TypeScript client."
+            : "Your role currently has read-only access to the organization structure."
+        }
         documentTitle="Organizations"
         title="Organizations"
       />
@@ -136,11 +148,17 @@ export default function OrganizationsPage() {
           {organizations.length === 0 ? (
             <EmptyState
               action={
-                <AppButton onClick={() => setCreateOpened(true)}>
-                  Create first organization
-                </AppButton>
+                canManageOrganizations ? (
+                  <AppButton onClick={() => setCreateOpened(true)}>
+                    Create first organization
+                  </AppButton>
+                ) : null
               }
-              description="The backend returned an empty list. Create an organization to verify the mutation flow."
+              description={
+                canManageOrganizations
+                  ? "The backend returned an empty list. Create an organization to verify the mutation flow."
+                  : "There are no organizations available for your current role."
+              }
               title="No organizations yet"
             />
           ) : (
@@ -191,24 +209,28 @@ export default function OrganizationsPage() {
                       >
                         View
                       </AppButton>
-                      <AppButton
-                        onClick={() => setEditingOrganization(organization)}
-                        size="xs"
-                        variant="light"
-                      >
-                        Edit
-                      </AppButton>
-                      <AppButton
-                        color="red"
-                        onClick={() => setDeletingOrganization(organization)}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        Delete
-                      </AppButton>
+                      {canManageOrganizations ? (
+                        <AppButton
+                          onClick={() => setEditingOrganization(organization)}
+                          size="xs"
+                          variant="light"
+                        >
+                          Edit
+                        </AppButton>
+                      ) : null}
+                      {canManageOrganizations ? (
+                        <AppButton
+                          color="red"
+                          onClick={() => setDeletingOrganization(organization)}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          Delete
+                        </AppButton>
+                      ) : null}
                     </Group>
                   ),
-                  width: 260,
+                  width: canManageOrganizations ? 260 : 120,
                 },
               ]}
               data={organizations}
@@ -219,7 +241,7 @@ export default function OrganizationsPage() {
         </Paper>
       ) : null}
 
-      {createOpened ? (
+      {createOpened && canManageOrganizations ? (
         <OrganizationFormModal
           loading={createOrganizationMutation.isPending}
           mode="create"
@@ -229,7 +251,7 @@ export default function OrganizationsPage() {
         />
       ) : null}
 
-      {editingOrganization ? (
+      {editingOrganization && canManageOrganizations ? (
         <OrganizationFormModal
           initialValue={editingOrganization}
           loading={updateOrganizationMutation.isPending}
@@ -240,13 +262,15 @@ export default function OrganizationsPage() {
         />
       ) : null}
 
-      <DeleteOrganizationModal
-        loading={deleteOrganizationMutation.isPending}
-        onClose={() => setDeletingOrganization(null)}
-        onConfirm={handleDelete}
-        opened={Boolean(deletingOrganization)}
-        organization={deletingOrganization}
-      />
+      {canManageOrganizations ? (
+        <DeleteOrganizationModal
+          loading={deleteOrganizationMutation.isPending}
+          onClose={() => setDeletingOrganization(null)}
+          onConfirm={handleDelete}
+          opened={Boolean(deletingOrganization)}
+          organization={deletingOrganization}
+        />
+      ) : null}
 
       <OrganizationDetailsDrawer
         error={detailsQuery.isError ? getErrorMessage(detailsQuery.error) : null}

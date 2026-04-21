@@ -1,8 +1,3 @@
-<<<<<<< HEAD
-import type { Contract } from "@/entities/contract/model/contract.types";
-import type { CreateContractPayload } from "@/features/contracts/create-contract/model/create-contract.types";
-import { contractsMock } from "@/infrastructure/mocks/contracts.mock";
-=======
 import type {
   Contract,
   ContractAmendment,
@@ -18,7 +13,6 @@ interface CreateAmendmentPayload {
   amountKzt: number;
   file?: File | null;
 }
->>>>>>> feat/contracts-suppliers-actions
 
 export async function createContract(
   payload: CreateContractPayload,
@@ -32,13 +26,6 @@ export async function createContract(
     number: payload.contractNumber,
     vatPercent: payload.vatPercent,
     amountKzt: payload.amount,
-<<<<<<< HEAD
-    extraBudgetKzt: payload.amendmentAmount ?? null,
-    spentBudgetKzt: 0,
-    signedAt: payload.signedDate,
-    currencyCode: payload.currency || "KZT",
-    status: "active",
-=======
     foreignAmount: payload.foreignAmount ?? null,
     currencyCode: payload.currency || "KZT",
     extraBudgetKzt: payload.amendmentAmount ?? null,
@@ -58,7 +45,6 @@ export async function createContract(
     ],
     ignoredExpiringSoon: false,
     status: "ACTIVE",
->>>>>>> feat/contracts-suppliers-actions
   };
 }
 
@@ -76,8 +62,6 @@ export async function getContractById(id: string): Promise<Contract | null> {
   return null;
 }
 
-<<<<<<< HEAD
-=======
 export async function createContractAmendment(
   contractId: string,
   payload: CreateAmendmentPayload,
@@ -119,19 +103,25 @@ export async function getContractHistory(
 
 function extractContractHistory(payload: unknown): ContractHistoryItem[] {
   if (Array.isArray(payload)) {
-    return payload.map(normalizeContractHistoryItem).filter(Boolean);
+    return payload
+      .map(normalizeContractHistoryItem)
+      .filter((item): item is ContractHistoryItem => item !== null);
   }
 
   if (typeof payload === "object" && payload !== null) {
-    const history = "history" in payload ? payload.history : undefined;
-    const items = "items" in payload ? payload.items : undefined;
+    const history = "history" in payload ? (payload as any).history : undefined;
+    const items = "items" in payload ? (payload as any).items : undefined;
 
     if (Array.isArray(history)) {
-      return history.map(normalizeContractHistoryItem).filter(Boolean);
+      return history
+        .map(normalizeContractHistoryItem)
+        .filter((item): item is ContractHistoryItem => item !== null);
     }
 
     if (Array.isArray(items)) {
-      return items.map(normalizeContractHistoryItem).filter(Boolean);
+      return items
+        .map(normalizeContractHistoryItem)
+        .filter((item): item is ContractHistoryItem => item !== null);
     }
   }
 
@@ -200,7 +190,6 @@ export async function uploadContractFile(
   };
 }
 
->>>>>>> feat/contracts-suppliers-actions
 function getSupplierName(supplierId: string): string {
   if (supplierId === "supplier-1") {
     return "АО «Растория»";

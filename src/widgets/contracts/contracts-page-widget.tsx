@@ -4,23 +4,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type {
   Contract,
-<<<<<<< HEAD
-=======
   ContractHistoryItem,
->>>>>>> feat/contracts-suppliers-actions
   SupplierContractsGroup,
 } from "@/entities/contract/model/contract.types";
 import { getContractStatus } from "@/entities/contract/lib/get-contract-status";
 import { CreateContractModal } from "@/features/contracts/create-contract/ui/create-contract-modal";
 import { EditContractModal } from "@/features/contracts/edit-contract/ui/edit-contract-modal";
 import { DeleteContractDialog } from "@/features/contracts/delete-contract/ui/delete-contract-dialog";
-<<<<<<< HEAD
-=======
 import {
   AmendmentModal,
   type AmendmentFormValues,
 } from "@/features/contracts/amendment-form/ui/amendment-form-modal";
->>>>>>> feat/contracts-suppliers-actions
 import { contractsMock } from "@/infrastructure/mocks/contracts.mock";
 import type { ContractStatusFilter } from "@/features/contracts/contract-filters/model/contract-filters.types";
 import { ContractsListWidget } from "./contracts-list-widget";
@@ -34,15 +28,10 @@ export function ContractsPageWidget() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
-<<<<<<< HEAD
-  const [selectedContractIds, setSelectedContractIds] = useState<string[]>([]);
-  const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
-=======
   const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
   const [selectedContractIds, setSelectedContractIds] = useState<string[]>([]);
   const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
   const [renewContract, setRenewContract] = useState<Contract | null>(null);
->>>>>>> feat/contracts-suppliers-actions
   const [contractGroups, setContractGroups] =
     useState<SupplierContractsGroup[]>(contractsMock);
 
@@ -142,12 +131,8 @@ export function ContractsPageWidget() {
         .filter((group) => group.contracts.length > 0),
     );
 
-<<<<<<< HEAD
-    handleCloseEditModal();
-=======
     setSelectedContract(updatedContract);
     setIsEditModalOpen(false);
->>>>>>> feat/contracts-suppliers-actions
   }
 
   function handleDeleteSingleContract(contractId: string) {
@@ -213,8 +198,6 @@ export function ContractsPageWidget() {
     setIsAddMenuOpen(false);
   }
 
-<<<<<<< HEAD
-=======
   function handleOpenRenewModal(contract: Contract) {
     setRenewContract(contract);
     setIsRenewModalOpen(true);
@@ -293,7 +276,6 @@ export function ContractsPageWidget() {
     setRenewContract(null);
   }
 
->>>>>>> feat/contracts-suppliers-actions
   return (
     <>
       <section className={styles.page}>
@@ -396,11 +378,8 @@ export function ContractsPageWidget() {
             onToggleAllContracts={handleToggleAllContracts}
             onOpenContract={handleOpenContract}
             onAddSingleContract={handleAddSingleContract}
-<<<<<<< HEAD
-=======
             onRenewContract={handleOpenRenewModal}
             onIgnoreExpiringSoon={handleIgnoreExpiringSoon}
->>>>>>> feat/contracts-suppliers-actions
           />
         </div>
       </section>
@@ -424,8 +403,6 @@ export function ContractsPageWidget() {
         onClose={() => setIsDeleteDialogOpen(false)}
         onConfirm={handleDeleteSelectedContracts}
       />
-<<<<<<< HEAD
-=======
 
       <AmendmentModal
         isOpen={isRenewModalOpen}
@@ -437,13 +414,10 @@ export function ContractsPageWidget() {
         }}
         onSubmit={handleRenewContract}
       />
->>>>>>> feat/contracts-suppliers-actions
     </>
   );
 }
 
-<<<<<<< HEAD
-=======
 function formatMoney(value: number): string {
   return new Intl.NumberFormat("ru-RU", {
     minimumFractionDigits: 2,
@@ -455,7 +429,6 @@ function formatDate(value: string): string {
   return new Intl.DateTimeFormat("ru-RU").format(new Date(value));
 }
 
->>>>>>> feat/contracts-suppliers-actions
 const menuItemStyle: React.CSSProperties = {
   width: "100%",
   display: "flex",

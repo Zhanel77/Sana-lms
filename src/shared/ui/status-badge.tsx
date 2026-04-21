@@ -6,18 +6,18 @@ type StatusBadgeProps = {
 };
 
 const colorMap: Record<string, string> = {
-  active: "green",
+  active: "success",
   archived: "gray",
-  completed: "teal",
-  draft: "yellow",
-  inactive: "red",
-  planned: "blue",
-  published: "brand",
+  completed: "success",
+  draft: "warning",
+  inactive: "error",
+  planned: "info",
+  published: "primary",
 };
 
 export function StatusBadge({ label, status }: StatusBadgeProps) {
   return (
-    <Badge color={colorMap[status.toLowerCase()] ?? "ink"} radius="xl" variant="light">
+    <Badge color={colorMap[status.toLowerCase()] ?? "gray"} radius="xl" variant="light">
       {label}
     </Badge>
   );

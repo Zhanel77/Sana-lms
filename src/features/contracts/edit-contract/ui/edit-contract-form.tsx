@@ -1,16 +1,10 @@
 "use client";
 
-<<<<<<< HEAD
-import { useMemo, useState } from "react";
-import type { Contract } from "@/entities/contract/model/contract.types";
-import styles from "@/features/contracts/create-contract/ui/create-contract-modal.module.scss";
-=======
 import { useEffect, useMemo, useState } from "react";
 import type { Contract } from "@/entities/contract/model/contract.types";
 import styles from "@/features/contracts/create-contract/ui/create-contract-modal.module.scss";
 import { ContractHistoryTable } from "@/features/contracts/history/ui/contract-history-modal";
 import { getContractHistory } from "@/infrastructure/api/contracts/contracts-api";
->>>>>>> feat/contracts-suppliers-actions
 import {
   EditAmendmentModal,
   type EditableAmendment,
@@ -20,10 +14,7 @@ import {
   type AmendmentFormValues,
 } from "@/features/contracts/amendment-form/ui/amendment-form-modal";
 
-<<<<<<< HEAD
-=======
 
->>>>>>> feat/contracts-suppliers-actions
 interface Props {
   contract: Contract;
   onCancel: () => void;
@@ -53,28 +44,10 @@ interface EditContractFormState {
   file: File | null;
 }
 
-<<<<<<< HEAD
-interface NewAmendmentFormState {
-  number: string;
-  date: string;
-  amount: string;
-  fileName: string;
-  file: File | null;
-}
-
-const initialNewAmendment: NewAmendmentFormState = {
-  number: "",
-  date: "",
-  amount: "",
-  fileName: "",
-  file: null,
-};
-=======
 const supplierOptions = [
   { id: "supplier-1", name: "АО «Растория»" },
   { id: "supplier-2", name: "ИП «Курмагазы күй»" },
 ];
->>>>>>> feat/contracts-suppliers-actions
 
 export function EditContractForm({
   contract,
@@ -106,18 +79,6 @@ export function EditContractForm({
     })),
   );
 
-<<<<<<< HEAD
-  const [selectedAmendment, setSelectedAmendment] =
-    useState<EditableAmendment | null>(null);
-  const [isEditAmendmentOpen, setIsEditAmendmentOpen] = useState(false);
-
-  const [isCreateAmendmentOpen, setIsCreateAmendmentOpen] = useState(false);
-  const [newAmendment, setNewAmendment] =
-    useState<NewAmendmentFormState>(initialNewAmendment);
-  const [newAmendmentErrors, setNewAmendmentErrors] = useState<
-    Record<string, string>
-  >({});
-=======
   const [history, setHistory] = useState(contract.history ?? []);
 const [selectedAmendment, setSelectedAmendment] =
   useState<EditableAmendment | null>(null);
@@ -142,7 +103,6 @@ useEffect(() => {
 
   const [isEditAmendmentOpen, setIsEditAmendmentOpen] = useState(false);
   const [isCreateAmendmentOpen, setIsCreateAmendmentOpen] = useState(false);
->>>>>>> feat/contracts-suppliers-actions
 
   function handleChange(
     key: keyof EditContractFormState,
@@ -176,8 +136,6 @@ useEffect(() => {
       ),
     );
 
-<<<<<<< HEAD
-=======
     setHistory((prev) => [
       {
         id: crypto.randomUUID(),
@@ -189,19 +147,10 @@ useEffect(() => {
       ...prev,
     ]);
 
->>>>>>> feat/contracts-suppliers-actions
     handleCloseAmendment();
   }
 
   function handleDeleteAmendment(amendmentId: string) {
-<<<<<<< HEAD
-    setAmendments((prev) => prev.filter((item) => item.id !== amendmentId));
-    handleCloseAmendment();
-  }
-
-  function sanitizeDecimalInput(value: string) {
-    return value.replace(/[^0-9.,]/g, "");
-=======
     const amendment = amendments.find((item) => item.id === amendmentId);
 
     setAmendments((prev) => prev.filter((item) => item.id !== amendmentId));
@@ -218,86 +167,12 @@ useEffect(() => {
     ]);
 
     handleCloseAmendment();
->>>>>>> feat/contracts-suppliers-actions
   }
 
   function toNumber(value: string) {
     return Number(value.replace(",", "."));
   }
 
-<<<<<<< HEAD
-  function getFieldClass(hasError?: string) {
-    return hasError ? `${styles.input} ${styles.inputError}` : styles.input;
-  }
-
-  function validateNewAmendment() {
-    const nextErrors: Record<string, string> = {};
-
-    if (!newAmendment.number.trim()) {
-      nextErrors.number = "Введите номер соглашения";
-    }
-
-    if (!newAmendment.date.trim()) {
-      nextErrors.date = "Выберите дату";
-    }
-
-    if (!newAmendment.amount.trim()) {
-      nextErrors.amount = "Введите сумму";
-    } else {
-      const amount = toNumber(newAmendment.amount);
-
-      if (Number.isNaN(amount) || amount <= 0) {
-        nextErrors.amount = "Сумма должна быть больше 0";
-      }
-    }
-
-    setNewAmendmentErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  }
-
-  function handleAddNewAmendment() {
-    if (!validateNewAmendment()) {
-      return;
-    }
-
-    setAmendments((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        number: newAmendment.number.trim(),
-        date: newAmendment.date,
-        amountKzt: toNumber(newAmendment.amount),
-        fileName: newAmendment.fileName || null,
-      },
-    ]);
-
-    setNewAmendment(initialNewAmendment);
-    setNewAmendmentErrors({});
-    setIsCreateAmendmentOpen(false);
-  }
-
-  function handleSubmit() {
-    const updatedContract: Contract = {
-      ...contract,
-      supplierId: form.supplierId,
-      supplierName: form.supplierName,
-      number: form.contractNumber,
-      signedAt: form.signedAt,
-      endDate: form.endDate,
-      vatPercent: form.vatPercent,
-      amountKzt: form.amountKzt,
-      foreignAmount: form.foreignAmount || null,
-      currencyCode: form.foreignCurrency,
-      fileName: form.file ? form.file.name : form.fileName || null,
-      amendments: amendments.map((item) => ({
-        id: item.id,
-        number: item.number,
-        date: item.date,
-        amountKzt: item.amountKzt,
-        fileName: item.fileName,
-      })),
-    };
-=======
   function handleSubmit() {
     const selectedSupplier = supplierOptions.find(
       (item) => item.id === form.supplierId,
@@ -338,7 +213,6 @@ useEffect(() => {
     ...history,
   ],
 };
->>>>>>> feat/contracts-suppliers-actions
 
     onSuccess(updatedContract);
   }
@@ -359,13 +233,6 @@ useEffect(() => {
           <label className={styles.label}>Поставщик *</label>
           <select
             className={styles.select}
-<<<<<<< HEAD
-            value={form.supplierName}
-            onChange={(e) => handleChange("supplierName", e.target.value)}
-          >
-            <option value='АО "Растория"'>АО "Растория"</option>
-            <option value='ТОО "SANA EDU"'>ТОО "SANA EDU"</option>
-=======
             value={form.supplierId}
             onChange={(e) => {
               const nextSupplier = supplierOptions.find(
@@ -384,7 +251,6 @@ useEffect(() => {
                 {supplier.name}
               </option>
             ))}
->>>>>>> feat/contracts-suppliers-actions
           </select>
         </div>
 
@@ -481,11 +347,7 @@ useEffect(() => {
               setForm((prev) => ({
                 ...prev,
                 file,
-<<<<<<< HEAD
-                fileName: file ? file.name : "",
-=======
                 fileName: file ? file.name : prev.fileName,
->>>>>>> feat/contracts-suppliers-actions
               }));
             }}
           />
@@ -532,8 +394,6 @@ useEffect(() => {
           <div className={styles.summaryAmount}>{formatMoney(total)}</div>
         </div>
 
-<<<<<<< HEAD
-=======
         <div style={{ marginTop: 12 }}>
           <div
             style={{
@@ -549,7 +409,6 @@ useEffect(() => {
           <ContractHistoryTable items={history} />
         </div>
 
->>>>>>> feat/contracts-suppliers-actions
         <div className={styles.footer}>
           <button
             type="button"
@@ -580,24 +439,14 @@ useEffect(() => {
         submitText="Добавить"
         onClose={() => setIsCreateAmendmentOpen(false)}
         onSubmit={(values: AmendmentFormValues) => {
-<<<<<<< HEAD
-=======
           const nextAmount = toNumber(values.amount);
 
->>>>>>> feat/contracts-suppliers-actions
           setAmendments((prev) => [
             ...prev,
             {
               id: crypto.randomUUID(),
               number: values.number.trim(),
               date: values.date,
-<<<<<<< HEAD
-              amountKzt: Number(values.amount.replace(",", ".")),
-              fileName: values.fileName || null,
-            },
-          ]);
-
-=======
               amountKzt: nextAmount,
               fileName: values.file?.name ?? values.fileName ?? null,
             },
@@ -616,7 +465,6 @@ useEffect(() => {
             ...prev,
           ]);
 
->>>>>>> feat/contracts-suppliers-actions
           setIsCreateAmendmentOpen(false);
         }}
       />
@@ -642,12 +490,8 @@ function formatMoney(value: number): string {
 function formatDisplayDate(value: string): string {
   if (!value) return "";
   return new Intl.DateTimeFormat("ru-RU").format(new Date(value));
-<<<<<<< HEAD
-}
-=======
 }
 
 
 
 
->>>>>>> feat/contracts-suppliers-actions

@@ -25,6 +25,7 @@ export interface CreateContractPayload {
   vatFlag: boolean;
   vatPercent: number;
   amount: number;
+  foreignAmount?: number | null; 
   amountCurrency?: number | null;
   currency?: string | null;
   file?: File | null;

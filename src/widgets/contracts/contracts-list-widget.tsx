@@ -12,11 +12,8 @@ interface ContractsListWidgetProps {
   onToggleAllContracts: (contracts: Contract[]) => void;
   onOpenContract: (contract: Contract) => void;
   onAddSingleContract: () => void;
-<<<<<<< HEAD
-=======
   onRenewContract: (contract: Contract) => void;
   onIgnoreExpiringSoon: (contractId: string) => void;
->>>>>>> feat/contracts-suppliers-actions
 }
 
 export function ContractsListWidget({
@@ -26,11 +23,8 @@ export function ContractsListWidget({
   onToggleAllContracts,
   onOpenContract,
   onAddSingleContract,
-<<<<<<< HEAD
-=======
   onRenewContract,
   onIgnoreExpiringSoon,
->>>>>>> feat/contracts-suppliers-actions
 }: ContractsListWidgetProps) {
   return (
     <div className={styles.groups}>
@@ -43,11 +37,8 @@ export function ContractsListWidget({
           onToggleAllContracts={() => onToggleAllContracts(group.contracts)}
           onOpenContract={onOpenContract}
           onAddSingleContract={onAddSingleContract}
-<<<<<<< HEAD
-=======
           onRenewContract={onRenewContract}
           onIgnoreExpiringSoon={onIgnoreExpiringSoon}
->>>>>>> feat/contracts-suppliers-actions
         />
       ))}
     </div>

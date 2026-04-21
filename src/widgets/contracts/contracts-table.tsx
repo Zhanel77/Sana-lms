@@ -8,11 +8,8 @@ interface ContractsTableProps {
   onToggleContract: (contractId: string) => void;
   onToggleAllContracts: () => void;
   onOpenContract: (contract: Contract) => void;
-<<<<<<< HEAD
-=======
   onRenewContract: (contract: Contract) => void;
   onIgnoreExpiringSoon: (contractId: string) => void;
->>>>>>> feat/contracts-suppliers-actions
 }
 
 export function ContractsTable({
@@ -21,12 +18,6 @@ export function ContractsTable({
   onToggleContract,
   onToggleAllContracts,
   onOpenContract,
-<<<<<<< HEAD
-}: ContractsTableProps) {
-  const allSelected =
-  contracts.length > 0 &&
-  contracts.every((contract) => selectedContractIds.includes(contract.id));
-=======
   onRenewContract,
   onIgnoreExpiringSoon,
 }: ContractsTableProps) {
@@ -34,7 +25,6 @@ export function ContractsTable({
     contracts.length > 0 &&
     contracts.every((contract) => selectedContractIds.includes(contract.id));
 
->>>>>>> feat/contracts-suppliers-actions
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table}>
@@ -53,11 +43,7 @@ export function ContractsTable({
             <th className={styles.colAmount}>Сумма договора</th>
             <th className={styles.colExtra}>Доп. бюджет</th>
             <th className={styles.colSpent}>Усвоенный бюджет</th>
-<<<<<<< HEAD
-            <th className={styles.colStatus}>Истекает через</th>
-=======
             <th className={styles.colStatus}>Статус</th>
->>>>>>> feat/contracts-suppliers-actions
           </tr>
         </thead>
 
@@ -65,11 +51,8 @@ export function ContractsTable({
           {contracts.map((contract) => {
             const isSelected = selectedContractIds.includes(contract.id);
             const status = getContractStatus(contract.endDate);
-<<<<<<< HEAD
-=======
             const showExpiringSoon =
               status === "EXPIRING_SOON" && !contract.ignoredExpiringSoon;
->>>>>>> feat/contracts-suppliers-actions
 
             return (
               <tr
@@ -98,13 +81,9 @@ export function ContractsTable({
 
                 <td className={styles.cell}>{contract.vatPercent}%</td>
 
-<<<<<<< HEAD
-                <td className={styles.cell}>{formatMoney(getContractTotalAmount(contract))}</td>
-=======
                 <td className={styles.cell}>
                   {formatMoney(getContractTotalAmount(contract))}
                 </td>
->>>>>>> feat/contracts-suppliers-actions
 
                 <td className={styles.cell}>
                   {contract.extraBudgetKzt === null
@@ -126,9 +105,6 @@ export function ContractsTable({
                 </td>
 
                 <td className={styles.cell}>
-<<<<<<< HEAD
-                  <StatusPill status={status} />
-=======
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <StatusPill status={status} showExpiringSoon={showExpiringSoon} />
 
@@ -152,7 +128,6 @@ export function ContractsTable({
                       </div>
                     ) : null}
                   </div>
->>>>>>> feat/contracts-suppliers-actions
                 </td>
               </tr>
             );
@@ -163,22 +138,6 @@ export function ContractsTable({
   );
 }
 
-<<<<<<< HEAD
-function StatusPill({ status }: { status: Contract["status"] }) {
-  const label =
-    status === "EXPIRED"
-      ? "ИСТЕК"
-      : status === "EXPIRING_SOON"
-        ? "МЕСЯЦ"
-        : "МЕСЯЦЫ";
-
-  const dotClass =
-    status === "EXPIRED"
-      ? styles.statusDotExpired
-      : status === "EXPIRING_SOON"
-        ? styles.statusDotExpiring
-        : styles.statusDotActive;
-=======
 function StatusPill({
   status,
   showExpiringSoon,
@@ -196,7 +155,6 @@ function StatusPill({
     label = "Истекает скоро";
     dotClass = styles.statusDotExpiring;
   }
->>>>>>> feat/contracts-suppliers-actions
 
   return (
     <span className={styles.statusBadge}>
@@ -242,9 +200,6 @@ function getProgressBarClassName(status: Contract["status"]): string {
   }
 
   return styles.progressBarActive;
-<<<<<<< HEAD
-}
-=======
 }
 
 const actionPrimaryStyle: React.CSSProperties = {
@@ -268,4 +223,3 @@ const actionGhostStyle: React.CSSProperties = {
   fontWeight: 500,
   cursor: "pointer",
 };
->>>>>>> feat/contracts-suppliers-actions

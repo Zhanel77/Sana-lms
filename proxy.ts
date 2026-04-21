@@ -1,20 +1,40 @@
 import { auth } from "@/shared/auth/auth";
+import { ACCESS_POLICY, getDefaultPrivateRoute } from "@/shared/lib/access-policy";
+import { hasAnyRole } from "@/shared/lib/rbac";
 
-const PROTECTED_ZONES = ["/organizations"];
+const PROTECTED_ZONES = [
+  {
+    allowedRoles: ACCESS_POLICY.pages.organizations,
+    href: "/organizations",
+  },
+] as const;
 
 export default auth((req) => {
   const { nextUrl } = req;
   const pathname = nextUrl.pathname;
   const isAuthenticated = !!req.auth?.user;
+  const roles = req.auth?.roles ?? [];
 
-  const isProtected = PROTECTED_ZONES.some((zone) => pathname.startsWith(zone));
+  const protectedZone = PROTECTED_ZONES.find((zone) =>
+    pathname.startsWith(zone.href),
+  );
 
-  if (isProtected && !isAuthenticated) {
-    return Response.redirect(new URL("/", nextUrl));
+  if (protectedZone) {
+    if (!isAuthenticated) {
+      return Response.redirect(new URL("/", nextUrl));
+    }
+
+    if (!hasAnyRole(roles, protectedZone.allowedRoles)) {
+      return Response.redirect(new URL("/", nextUrl));
+    }
   }
 
   if (pathname === "/" && isAuthenticated) {
-    return Response.redirect(new URL("/organizations", nextUrl));
+    const defaultRoute = getDefaultPrivateRoute(roles);
+
+    if (defaultRoute) {
+      return Response.redirect(new URL(defaultRoute, nextUrl));
+    }
   }
 
   return undefined;

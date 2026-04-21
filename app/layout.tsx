@@ -11,7 +11,6 @@ import { appConfig } from "@/shared/config/app-config";
 import { getDictionary } from "@/shared/i18n/lib/dictionary";
 import { getRequestLocale } from "@/shared/i18n/lib/request-locale";
 import { AppProviders } from "@/shared/providers/app-providers";
-import { AppShellLayout } from "@/shared/ui/app-shell-layout";
 
 const manrope = Manrope({
   subsets: ["latin", "cyrillic"],
@@ -29,15 +28,7 @@ export const metadata: Metadata = {
   title: appConfig.name,
 };
 
-<<<<<<< HEAD
 export default async function RootLayout({ children }: { children: ReactNode }) {
-=======
-export default async function RootLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
->>>>>>> feat/contracts-suppliers-actions
   const locale = await getRequestLocale();
   const dictionary = await getDictionary(locale);
 
@@ -52,7 +43,7 @@ export default async function RootLayout({
       </head>
       <body>
         <AppProviders initialDictionary={dictionary} initialLocale={locale}>
-          <AppShellLayout>{children}</AppShellLayout>
+          {children}
         </AppProviders>
       </body>
     </html>

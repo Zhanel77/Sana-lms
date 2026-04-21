@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sana Frontend Foundation
+
+This repository is a lightweight frontend foundation for the Sana platform. It is intentionally smaller than a full enterprise starter: the goal is to give the team one clean working example of the architecture, one real backend integration flow, and enough conventions to start parallel feature work without inheriting a huge template.
+
+## Current Scope
+
+- `Next.js App Router` with route groups for `public` and `private` areas
+- `Mantine` as the UI system
+- `Zustand` for small client-side state
+- `TanStack React Query` for server-state
+- `Encore` generated TypeScript client for the organizations demo backend
+- `i18n` foundation with `ru` and `kk`
+
+Today the main working business example is the private `/organizations` module. The public `/` route is a simple landing page that keeps the shell out of public pages.
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the frontend:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Running The Organizations Demo End-To-End
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The organizations page expects a local Encore backend.
 
-## Learn More
+Frontend:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Backend:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+encore run
+```
 
-## Deploy on Vercel
+Current routes:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `/` - public landing page
+- `/organizations` - private demo page with a CRUD spike backed by Encore
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Architecture Summary
+
+- `app/` - App Router routes, route groups, layouts, loading states
+- `src/shared` - theme, providers, i18n, shared UI, small client stores
+- `src/infrastructure` - Encore client wrapper and module API adapters
+- `src/entities` - frontend models and DTO-to-model mapping
+- `src/features` - focused actions and query hooks
+- `src/widgets` - page composition
+
+Read more in:
+
+- `ARCHITECTURE.md`
+- `CODE_STYLE.md`
+- `app/README.md`
+- `src/infrastructure/ENCORE_CLIENT.md`
+
+## Quality Checks
+
+```bash
+npm run lint
+npm run build
+```
+
+## Team Guidance
+
+- Keep `page.tsx` thin.
+- Do not call raw `fetch` from UI components.
+- Use React Query for server-state and Zustand for small client/UI state.
+- Put backend-shape to frontend-shape mapping in `entities`.
+- Update the markdown docs when the real architecture changes.

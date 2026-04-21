@@ -11,15 +11,11 @@ import {
   type ReactNode,
 } from "react";
 
-<<<<<<< HEAD
 import {
   localeLabels,
   supportedLocales,
   type Locale,
 } from "@/shared/i18n/config/locales";
-=======
-import { localeLabels, supportedLocales, type Locale } from "@/shared/i18n/config/locales";
->>>>>>> feat/contracts-suppliers-actions
 import { getDictionary, type Dictionary } from "@/shared/i18n/lib/dictionary";
 import { translate, type TranslationValues } from "@/shared/i18n/lib/translate";
 import { useI18nStore } from "@/shared/store/i18n-store";

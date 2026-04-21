@@ -12,19 +12,12 @@ export const contractsMock: SupplierContractsGroup[] = [
         number: "№003-12836-2026",
         vatPercent: 12,
         amountKzt: 12437000,
-<<<<<<< HEAD
-=======
         foreignAmount: null,
         currencyCode: "KZT",
->>>>>>> feat/contracts-suppliers-actions
         extraBudgetKzt: 1000000,
         spentBudgetKzt: 6123500,
         signedAt: "2026-02-21",
         endDate: "2026-03-15",
-<<<<<<< HEAD
-        currencyCode: "KZT",
-        status: "active",
-=======
         fileName: "dogovor-rastoria.pdf",
         amendments: [
           {
@@ -54,7 +47,6 @@ export const contractsMock: SupplierContractsGroup[] = [
         ],
         ignoredExpiringSoon: false,
         status: "EXPIRING_SOON",
->>>>>>> feat/contracts-suppliers-actions
       },
       {
         id: "contract-2",
@@ -63,19 +55,12 @@ export const contractsMock: SupplierContractsGroup[] = [
         number: "№124-ОПРС/2026",
         vatPercent: 8,
         amountKzt: 1450000,
-<<<<<<< HEAD
-=======
         foreignAmount: null,
         currencyCode: "KZT",
->>>>>>> feat/contracts-suppliers-actions
         extraBudgetKzt: null,
         spentBudgetKzt: 1000000,
         signedAt: "2026-04-01",
         endDate: "2026-05-05",
-<<<<<<< HEAD
-        currencyCode: "KZT",
-        status: "active",
-=======
         fileName: null,
         amendments: [],
         history: [
@@ -89,7 +74,6 @@ export const contractsMock: SupplierContractsGroup[] = [
         ],
         ignoredExpiringSoon: false,
         status: "ACTIVE",
->>>>>>> feat/contracts-suppliers-actions
       },
       {
         id: "contract-3",
@@ -98,19 +82,12 @@ export const contractsMock: SupplierContractsGroup[] = [
         number: "№1-273883 до 13.09.2026",
         vatPercent: 12,
         amountKzt: 2999999.99,
-<<<<<<< HEAD
-=======
         foreignAmount: null,
         currencyCode: "KZT",
->>>>>>> feat/contracts-suppliers-actions
         extraBudgetKzt: null,
         spentBudgetKzt: 1500500,
         signedAt: "2026-01-01",
         endDate: "2026-08-30",
-<<<<<<< HEAD
-        currencyCode: "KZT",
-        status: "active",
-=======
         fileName: null,
         amendments: [],
         history: [
@@ -124,7 +101,6 @@ export const contractsMock: SupplierContractsGroup[] = [
         ],
         ignoredExpiringSoon: false,
         status: "ACTIVE",
->>>>>>> feat/contracts-suppliers-actions
       },
     ],
   },
@@ -139,19 +115,12 @@ export const contractsMock: SupplierContractsGroup[] = [
         number: "№001-ОПРС/2026",
         vatPercent: 0,
         amountKzt: 1200000,
-<<<<<<< HEAD
-=======
         foreignAmount: null,
         currencyCode: "KZT",
->>>>>>> feat/contracts-suppliers-actions
         extraBudgetKzt: 1000000,
         spentBudgetKzt: 800000,
         signedAt: "2026-02-21",
         endDate: "2026-04-10",
-<<<<<<< HEAD
-        currencyCode: "KZT",
-        status: "active",
-=======
         fileName: "kurmagazy-contract.pdf",
         amendments: [],
         history: [
@@ -165,7 +134,6 @@ export const contractsMock: SupplierContractsGroup[] = [
         ],
         ignoredExpiringSoon: false,
         status: "EXPIRING_SOON",
->>>>>>> feat/contracts-suppliers-actions
       },
     ],
   },

@@ -6,7 +6,7 @@ export function filterContractsByStatus(
   contracts: Contract[],
   status: ContractStatusFilter,
 ): Contract[] {
-  if (status === "all") {
+  if (status === "ALL") {
     return contracts;
   }
 

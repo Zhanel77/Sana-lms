@@ -1,38 +1,27 @@
 "use client";
 
-<<<<<<< HEAD
-import {
-  ActionIcon,
-  AppShell,
-  Avatar,
-  Burger,
-  Group,
-  NavLink,
-  Stack,
-  Text,
-  ThemeIcon,
-} from "@mantine/core";
-import { IconBuilding, IconHome, IconLogout } from "@tabler/icons-react";
-import { useSession, signOut } from "next-auth/react";
-=======
-import { AppShell, Burger, Group, NavLink, Stack, Text, ThemeIcon } from "@mantine/core";
-import { IconBuilding, IconHome } from "@tabler/icons-react";
->>>>>>> feat/contracts-suppliers-actions
+import { ActionIcon, AppShell, Avatar, Burger, Group, NavLink, Stack, Text, ThemeIcon } from "@mantine/core";
+import { IconBuilding, IconLogout } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
-<<<<<<< HEAD
 import { getFederatedLogoutUrl } from "@/shared/auth/actions";
-=======
->>>>>>> feat/contracts-suppliers-actions
 import { appConfig } from "@/shared/config/app-config";
+import { useTranslation } from "@/shared/i18n/hooks/use-translation";
+import { ACCESS_POLICY } from "@/shared/lib/access-policy";
+import { hasAnyRole } from "@/shared/lib/rbac";
 
 import { LocaleSwitcher } from "./locale-switcher";
+import { signOut, useSession } from "next-auth/react";
 
 const navItems = [
-  { href: "/", icon: IconHome, label: "Главная" },
-  { href: "/organizations", icon: IconBuilding, label: "Организации" },
+  {
+    allowedRoles: ACCESS_POLICY.navigation.organizations,
+    href: "/organizations",
+    icon: IconBuilding,
+    labelKey: "admin.organizations",
+  },
 ] as const;
 
 type AppShellLayoutProps = {
@@ -41,9 +30,13 @@ type AppShellLayoutProps = {
 
 export function AppShellLayout({ children }: AppShellLayoutProps) {
   const pathname = usePathname();
+  const { t } = useTranslation("navigation");
   const [mobileOpened, setMobileOpened] = useState(false);
-<<<<<<< HEAD
   const { data: session } = useSession();
+  const roles = session?.roles ?? [];
+  const visibleNavItems = navItems.filter((item) =>
+    hasAnyRole(roles, item.allowedRoles),
+  );
 
   const userInitials =
     session?.user?.name
@@ -64,8 +57,6 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
       window.location.href = "/";
     }
   };
-=======
->>>>>>> feat/contracts-suppliers-actions
 
   return (
     <AppShell
@@ -75,7 +66,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
         collapsed: { mobile: !mobileOpened },
         width: 280,
       }}
-      padding={0}
+      padding="md"
     >
       <AppShell.Header px="md">
         <Group h="100%" justify="space-between" wrap="nowrap">
@@ -90,13 +81,12 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               {appConfig.shortName}
             </Text>
           </Group>
-<<<<<<< HEAD
           <Group>
             <LocaleSwitcher />
 
             {session?.user && (
               <Group gap="sm" visibleFrom="xs">
-                <Avatar color="brand" radius="xl" size="sm">
+                <Avatar color="primary" radius="xl" size="sm">
                   {userInitials}
                 </Avatar>
                 <Text fw={500} size="sm">
@@ -113,20 +103,14 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               </Group>
             )}
           </Group>
-=======
-          <LocaleSwitcher />
->>>>>>> feat/contracts-suppliers-actions
         </Group>
       </AppShell.Header>
 
       <AppShell.Navbar p="md">
         <Stack gap={4}>
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
             return (
               <NavLink
@@ -134,10 +118,10 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
                 component={Link}
                 href={item.href}
                 key={item.href}
-                label={item.label}
+                label={t(item.labelKey)}
                 leftSection={
                   <ThemeIcon
-                    color={active ? "brand" : "gray"}
+                    color={active ? "primary" : "gray"}
                     radius="md"
                     size={36}
                     variant={active ? "light" : "transparent"}
