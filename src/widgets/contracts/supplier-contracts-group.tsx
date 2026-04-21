@@ -14,6 +14,11 @@ interface SupplierContractsGroupProps {
   onToggleAllContracts: () => void;
   onOpenContract: (contract: Contract) => void;
   onAddSingleContract: () => void;
+<<<<<<< HEAD
+=======
+  onRenewContract: (contract: Contract) => void;
+  onIgnoreExpiringSoon: (contractId: string) => void;
+>>>>>>> feat/contracts-suppliers-actions
 }
 
 export function SupplierContractsGroup({
@@ -23,6 +28,11 @@ export function SupplierContractsGroup({
   onToggleAllContracts,
   onOpenContract,
   onAddSingleContract,
+<<<<<<< HEAD
+=======
+  onRenewContract,
+  onIgnoreExpiringSoon,
+>>>>>>> feat/contracts-suppliers-actions
 }: SupplierContractsGroupProps) {
   return (
     <div className={styles.groupCard}>
@@ -59,6 +69,11 @@ export function SupplierContractsGroup({
         onToggleAllContracts={onToggleAllContracts}
         onToggleContract={onToggleContract}
         onOpenContract={onOpenContract}
+<<<<<<< HEAD
+=======
+        onRenewContract={onRenewContract}
+        onIgnoreExpiringSoon={onIgnoreExpiringSoon}
+>>>>>>> feat/contracts-suppliers-actions
       />
     </div>
   );

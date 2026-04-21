@@ -1,10 +1,14 @@
 import { cookies, headers } from "next/headers";
 
+<<<<<<< HEAD
 import {
   defaultLocale,
   supportedLocales,
   type Locale,
 } from "@/shared/i18n/config/locales";
+=======
+import { defaultLocale, supportedLocales, type Locale } from "@/shared/i18n/config/locales";
+>>>>>>> feat/contracts-suppliers-actions
 import { isLocale } from "@/shared/i18n/lib/dictionary";
 
 function detectLocaleFromHeader(headerValue: string | null): Locale {

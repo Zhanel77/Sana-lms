@@ -1,5 +1,6 @@
 "use client";
 
+<<<<<<< HEAD
 import {
   ActionIcon,
   AppShell,
@@ -13,11 +14,18 @@ import {
 } from "@mantine/core";
 import { IconBuilding, IconHome, IconLogout } from "@tabler/icons-react";
 import { useSession, signOut } from "next-auth/react";
+=======
+import { AppShell, Burger, Group, NavLink, Stack, Text, ThemeIcon } from "@mantine/core";
+import { IconBuilding, IconHome } from "@tabler/icons-react";
+>>>>>>> feat/contracts-suppliers-actions
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
+<<<<<<< HEAD
 import { getFederatedLogoutUrl } from "@/shared/auth/actions";
+=======
+>>>>>>> feat/contracts-suppliers-actions
 import { appConfig } from "@/shared/config/app-config";
 
 import { LocaleSwitcher } from "./locale-switcher";
@@ -34,6 +42,7 @@ type AppShellLayoutProps = {
 export function AppShellLayout({ children }: AppShellLayoutProps) {
   const pathname = usePathname();
   const [mobileOpened, setMobileOpened] = useState(false);
+<<<<<<< HEAD
   const { data: session } = useSession();
 
   const userInitials =
@@ -55,6 +64,8 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
       window.location.href = "/";
     }
   };
+=======
+>>>>>>> feat/contracts-suppliers-actions
 
   return (
     <AppShell
@@ -79,6 +90,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               {appConfig.shortName}
             </Text>
           </Group>
+<<<<<<< HEAD
           <Group>
             <LocaleSwitcher />
 
@@ -101,6 +113,9 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               </Group>
             )}
           </Group>
+=======
+          <LocaleSwitcher />
+>>>>>>> feat/contracts-suppliers-actions
         </Group>
       </AppShell.Header>
 

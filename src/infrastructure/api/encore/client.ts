@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { getSession } from "next-auth/react";
 
 import Client from "@/infrastructure/api/encore/generated/client";
@@ -32,6 +33,16 @@ export function getEncoreClient(): Client {
   encoreClient ??= new Client(localEncoreApiUrl, {
     fetcher: authFetcher,
   });
+=======
+import Client from "@/infrastructure/api/encore/generated/client";
+
+const localEncoreApiUrl = "http://127.0.0.1:4000";
+
+let encoreClient: Client | null = null;
+
+export function getEncoreClient(): Client {
+  encoreClient ??= new Client(localEncoreApiUrl);
+>>>>>>> feat/contracts-suppliers-actions
 
   return encoreClient;
 }

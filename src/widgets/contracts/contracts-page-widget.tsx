@@ -4,12 +4,23 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type {
   Contract,
+<<<<<<< HEAD
+=======
+  ContractHistoryItem,
+>>>>>>> feat/contracts-suppliers-actions
   SupplierContractsGroup,
 } from "@/entities/contract/model/contract.types";
 import { getContractStatus } from "@/entities/contract/lib/get-contract-status";
 import { CreateContractModal } from "@/features/contracts/create-contract/ui/create-contract-modal";
 import { EditContractModal } from "@/features/contracts/edit-contract/ui/edit-contract-modal";
 import { DeleteContractDialog } from "@/features/contracts/delete-contract/ui/delete-contract-dialog";
+<<<<<<< HEAD
+=======
+import {
+  AmendmentModal,
+  type AmendmentFormValues,
+} from "@/features/contracts/amendment-form/ui/amendment-form-modal";
+>>>>>>> feat/contracts-suppliers-actions
 import { contractsMock } from "@/infrastructure/mocks/contracts.mock";
 import type { ContractStatusFilter } from "@/features/contracts/contract-filters/model/contract-filters.types";
 import { ContractsListWidget } from "./contracts-list-widget";
@@ -23,8 +34,15 @@ export function ContractsPageWidget() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
+<<<<<<< HEAD
   const [selectedContractIds, setSelectedContractIds] = useState<string[]>([]);
   const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
+=======
+  const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
+  const [selectedContractIds, setSelectedContractIds] = useState<string[]>([]);
+  const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
+  const [renewContract, setRenewContract] = useState<Contract | null>(null);
+>>>>>>> feat/contracts-suppliers-actions
   const [contractGroups, setContractGroups] =
     useState<SupplierContractsGroup[]>(contractsMock);
 
@@ -124,7 +142,12 @@ export function ContractsPageWidget() {
         .filter((group) => group.contracts.length > 0),
     );
 
+<<<<<<< HEAD
     handleCloseEditModal();
+=======
+    setSelectedContract(updatedContract);
+    setIsEditModalOpen(false);
+>>>>>>> feat/contracts-suppliers-actions
   }
 
   function handleDeleteSingleContract(contractId: string) {
@@ -190,6 +213,87 @@ export function ContractsPageWidget() {
     setIsAddMenuOpen(false);
   }
 
+<<<<<<< HEAD
+=======
+  function handleOpenRenewModal(contract: Contract) {
+    setRenewContract(contract);
+    setIsRenewModalOpen(true);
+  }
+
+  function handleIgnoreExpiringSoon(contractId: string) {
+    setContractGroups((prev) =>
+      prev.map((group) => ({
+        ...group,
+        contracts: group.contracts.map((contract) => {
+          if (contract.id !== contractId) {
+            return contract;
+          }
+
+          const historyItem: ContractHistoryItem = {
+            id: crypto.randomUUID(),
+            date: new Date().toISOString(),
+            user: "Администратор",
+            action: "IGNORE_EXPIRING_SOON",
+            changes: 'Статус "Истекает скоро" проигнорирован пользователем',
+          };
+
+          return {
+            ...contract,
+            ignoredExpiringSoon: true,
+            history: [historyItem, ...(contract.history ?? [])],
+          };
+        }),
+      })),
+    );
+  }
+
+  function handleRenewContract(values: AmendmentFormValues) {
+    if (!renewContract) return;
+
+    const amountKzt = Number(values.amount.replace(",", "."));
+
+    setContractGroups((prev) =>
+      prev.map((group) => ({
+        ...group,
+        contracts: group.contracts.map((contract) => {
+          if (contract.id !== renewContract.id) {
+            return contract;
+          }
+
+          const newAmendment = {
+            id: crypto.randomUUID(),
+            number: values.number.trim(),
+            date: values.date,
+            amountKzt,
+            fileName: values.file?.name ?? values.fileName ?? null,
+          };
+
+          const historyItem: ContractHistoryItem = {
+            id: crypto.randomUUID(),
+            date: new Date().toISOString(),
+            user: "Администратор",
+            action: "AMENDMENT_ADDED",
+            changes: `Продление договора: №${values.number.trim()}, дата: ${formatDate(
+              values.date,
+            )}, сумма: ${formatMoney(amountKzt)}`,
+          };
+
+          return {
+            ...contract,
+            amendments: [...(contract.amendments ?? []), newAmendment],
+            fileName: values.file?.name ?? contract.fileName,
+            ignoredExpiringSoon: false,
+            history: [historyItem, ...(contract.history ?? [])],
+          };
+        }),
+      })),
+    );
+
+    setIsRenewModalOpen(false);
+    setRenewContract(null);
+  }
+
+>>>>>>> feat/contracts-suppliers-actions
   return (
     <>
       <section className={styles.page}>
@@ -292,6 +396,11 @@ export function ContractsPageWidget() {
             onToggleAllContracts={handleToggleAllContracts}
             onOpenContract={handleOpenContract}
             onAddSingleContract={handleAddSingleContract}
+<<<<<<< HEAD
+=======
+            onRenewContract={handleOpenRenewModal}
+            onIgnoreExpiringSoon={handleIgnoreExpiringSoon}
+>>>>>>> feat/contracts-suppliers-actions
           />
         </div>
       </section>
@@ -315,10 +424,38 @@ export function ContractsPageWidget() {
         onClose={() => setIsDeleteDialogOpen(false)}
         onConfirm={handleDeleteSelectedContracts}
       />
+<<<<<<< HEAD
+=======
+
+      <AmendmentModal
+        isOpen={isRenewModalOpen}
+        title="Добавить доп. соглашение"
+        submitText="Добавить"
+        onClose={() => {
+          setIsRenewModalOpen(false);
+          setRenewContract(null);
+        }}
+        onSubmit={handleRenewContract}
+      />
+>>>>>>> feat/contracts-suppliers-actions
     </>
   );
 }
 
+<<<<<<< HEAD
+=======
+function formatMoney(value: number): string {
+  return new Intl.NumberFormat("ru-RU", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+function formatDate(value: string): string {
+  return new Intl.DateTimeFormat("ru-RU").format(new Date(value));
+}
+
+>>>>>>> feat/contracts-suppliers-actions
 const menuItemStyle: React.CSSProperties = {
   width: "100%",
   display: "flex",

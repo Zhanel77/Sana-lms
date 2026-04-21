@@ -8,6 +8,11 @@ interface ContractsTableProps {
   onToggleContract: (contractId: string) => void;
   onToggleAllContracts: () => void;
   onOpenContract: (contract: Contract) => void;
+<<<<<<< HEAD
+=======
+  onRenewContract: (contract: Contract) => void;
+  onIgnoreExpiringSoon: (contractId: string) => void;
+>>>>>>> feat/contracts-suppliers-actions
 }
 
 export function ContractsTable({
@@ -16,10 +21,20 @@ export function ContractsTable({
   onToggleContract,
   onToggleAllContracts,
   onOpenContract,
+<<<<<<< HEAD
 }: ContractsTableProps) {
   const allSelected =
   contracts.length > 0 &&
   contracts.every((contract) => selectedContractIds.includes(contract.id));
+=======
+  onRenewContract,
+  onIgnoreExpiringSoon,
+}: ContractsTableProps) {
+  const allSelected =
+    contracts.length > 0 &&
+    contracts.every((contract) => selectedContractIds.includes(contract.id));
+
+>>>>>>> feat/contracts-suppliers-actions
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table}>
@@ -38,7 +53,11 @@ export function ContractsTable({
             <th className={styles.colAmount}>Сумма договора</th>
             <th className={styles.colExtra}>Доп. бюджет</th>
             <th className={styles.colSpent}>Усвоенный бюджет</th>
+<<<<<<< HEAD
             <th className={styles.colStatus}>Истекает через</th>
+=======
+            <th className={styles.colStatus}>Статус</th>
+>>>>>>> feat/contracts-suppliers-actions
           </tr>
         </thead>
 
@@ -46,6 +65,11 @@ export function ContractsTable({
           {contracts.map((contract) => {
             const isSelected = selectedContractIds.includes(contract.id);
             const status = getContractStatus(contract.endDate);
+<<<<<<< HEAD
+=======
+            const showExpiringSoon =
+              status === "EXPIRING_SOON" && !contract.ignoredExpiringSoon;
+>>>>>>> feat/contracts-suppliers-actions
 
             return (
               <tr
@@ -74,7 +98,13 @@ export function ContractsTable({
 
                 <td className={styles.cell}>{contract.vatPercent}%</td>
 
+<<<<<<< HEAD
                 <td className={styles.cell}>{formatMoney(getContractTotalAmount(contract))}</td>
+=======
+                <td className={styles.cell}>
+                  {formatMoney(getContractTotalAmount(contract))}
+                </td>
+>>>>>>> feat/contracts-suppliers-actions
 
                 <td className={styles.cell}>
                   {contract.extraBudgetKzt === null
@@ -96,7 +126,33 @@ export function ContractsTable({
                 </td>
 
                 <td className={styles.cell}>
+<<<<<<< HEAD
                   <StatusPill status={status} />
+=======
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <StatusPill status={status} showExpiringSoon={showExpiringSoon} />
+
+                    {showExpiringSoon ? (
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          onClick={() => onRenewContract(contract)}
+                          style={actionPrimaryStyle}
+                        >
+                          Продлить
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onIgnoreExpiringSoon(contract.id)}
+                          style={actionGhostStyle}
+                        >
+                          Игнорировать
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+>>>>>>> feat/contracts-suppliers-actions
                 </td>
               </tr>
             );
@@ -107,6 +163,7 @@ export function ContractsTable({
   );
 }
 
+<<<<<<< HEAD
 function StatusPill({ status }: { status: Contract["status"] }) {
   const label =
     status === "EXPIRED"
@@ -121,6 +178,25 @@ function StatusPill({ status }: { status: Contract["status"] }) {
       : status === "EXPIRING_SOON"
         ? styles.statusDotExpiring
         : styles.statusDotActive;
+=======
+function StatusPill({
+  status,
+  showExpiringSoon,
+}: {
+  status: Contract["status"];
+  showExpiringSoon: boolean;
+}) {
+  let label = "Активен";
+  let dotClass = styles.statusDotActive;
+
+  if (status === "EXPIRED") {
+    label = "Истек";
+    dotClass = styles.statusDotExpired;
+  } else if (showExpiringSoon) {
+    label = "Истекает скоро";
+    dotClass = styles.statusDotExpiring;
+  }
+>>>>>>> feat/contracts-suppliers-actions
 
   return (
     <span className={styles.statusBadge}>
@@ -166,4 +242,30 @@ function getProgressBarClassName(status: Contract["status"]): string {
   }
 
   return styles.progressBarActive;
+<<<<<<< HEAD
 }
+=======
+}
+
+const actionPrimaryStyle: React.CSSProperties = {
+  border: "none",
+  background: "#3F51D1",
+  color: "#FFFFFF",
+  borderRadius: 8,
+  padding: "6px 12px",
+  fontSize: 13,
+  fontWeight: 500,
+  cursor: "pointer",
+};
+
+const actionGhostStyle: React.CSSProperties = {
+  border: "1px solid #D0D5DD",
+  background: "#FFFFFF",
+  color: "#344054",
+  borderRadius: 8,
+  padding: "6px 12px",
+  fontSize: 13,
+  fontWeight: 500,
+  cursor: "pointer",
+};
+>>>>>>> feat/contracts-suppliers-actions

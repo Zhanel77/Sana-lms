@@ -36,12 +36,16 @@ export function OrganizationDetailsDrawer({
   organization,
 }: OrganizationDetailsDrawerProps) {
   return (
+<<<<<<< HEAD
     <AppDrawer
       onClose={onClose}
       opened={opened}
       position="right"
       title="Organization details"
     >
+=======
+    <AppDrawer onClose={onClose} opened={opened} position="right" title="Organization details">
+>>>>>>> feat/contracts-suppliers-actions
       {loading ? (
         <Group justify="center" py="xl">
           <Loader />
@@ -66,6 +70,7 @@ export function OrganizationDetailsDrawer({
           <DetailRow label="ID" value={organization.id} />
           <DetailRow label="Type" value={organization.type} />
           <DetailRow label="Parent ID" value={organization.parentId ?? "None"} />
+<<<<<<< HEAD
           <DetailRow
             label="Created"
             value={new Date(organization.createdAt).toLocaleString()}
@@ -74,6 +79,10 @@ export function OrganizationDetailsDrawer({
             label="Updated"
             value={new Date(organization.updatedAt).toLocaleString()}
           />
+=======
+          <DetailRow label="Created" value={new Date(organization.createdAt).toLocaleString()} />
+          <DetailRow label="Updated" value={new Date(organization.updatedAt).toLocaleString()} />
+>>>>>>> feat/contracts-suppliers-actions
         </Stack>
       ) : null}
     </AppDrawer>

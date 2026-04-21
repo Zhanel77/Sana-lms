@@ -47,12 +47,17 @@ export default function OrganizationsPage() {
   const deleteOrganizationMutation = useDeleteOrganization();
 
   const [createOpened, setCreateOpened] = useState(false);
+<<<<<<< HEAD
   const [editingOrganization, setEditingOrganization] = useState<Organization | null>(
     null,
   );
   const [deletingOrganization, setDeletingOrganization] = useState<Organization | null>(
     null,
   );
+=======
+  const [editingOrganization, setEditingOrganization] = useState<Organization | null>(null);
+  const [deletingOrganization, setDeletingOrganization] = useState<Organization | null>(null);
+>>>>>>> feat/contracts-suppliers-actions
   const [detailsOrganizationId, setDetailsOrganizationId] = useState<string | null>(null);
 
   const detailsQuery = useOrganizationDetails(detailsOrganizationId);

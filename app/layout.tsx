@@ -29,7 +29,15 @@ export const metadata: Metadata = {
   title: appConfig.name,
 };
 
+<<<<<<< HEAD
 export default async function RootLayout({ children }: { children: ReactNode }) {
+=======
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+>>>>>>> feat/contracts-suppliers-actions
   const locale = await getRequestLocale();
   const dictionary = await getDictionary(locale);
 
