@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import { Stack, NumberInput, Group, Switch, Text, Title, Button } from "@mantine/core";
+import { Stack, NumberInput, Group, Switch, Text, Title, Button, rem } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { IconTrash } from "@tabler/icons-react";
 import { AppButton } from "@/shared/ui/app-button";
 import { AppInput } from "@/shared/ui/app-input";
 import { AppModal } from "@/shared/ui/app-modal";
 import { AppSelect } from "@/shared/ui/app-select";
+import { semanticColors } from "@/shared/theme/tokens";
 import type { CreateSupplierInput, Supplier } from "@/entities/supplier/model/supplier";
 
 interface SupplierFormModalProps {
@@ -19,14 +20,7 @@ interface SupplierFormModalProps {
   onDelete?: () => void;
 }
 
-export function SupplierFormModal({ 
-  mode, 
-  initialValue, 
-  opened, 
-  onClose, 
-  onSubmit, 
-  onDelete 
-}: SupplierFormModalProps) {
+export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmit, onDelete }: SupplierFormModalProps) {
   const form = useForm({
     initialValues: {
       name: initialValue?.name ?? "",
@@ -41,9 +35,8 @@ export function SupplierFormModal({
       name: (v) => (!v.trim() ? "Обязательное поле" : null),
       bin_or_iin: (v) => {
         if (!v) return null;
-        if (v.length !== 12) return "Должно быть ровно 12 цифр";
-        if (!/^\d+$/.test(v)) return "Только цифры";
-        return null;
+        if (v.length !== 12) return "Должно быть 12 цифр";
+        return /^\d+$/.test(v) ? null : "Только цифры";
       },
       local_content_pct: (value) => {
         if (value == null) return null;
@@ -81,120 +74,67 @@ export function SupplierFormModal({
     <AppModal
       onClose={onClose}
       opened={opened}
-      title={<Title order={2} fz={18} fw={700}>{mode === "create" ? "Добавить поставщика" : "Редактировать поставщика"}</Title>}
-      radius="sm"
+      title={
+        <Title order={2} fz={18} fw={700} component="span">
+          {mode === "create" ? "Добавить поставщика" : "Редактировать"}
+        </Title>
+      }
     >
-      <form onSubmit={form.onSubmit(handleFormSubmit)}>
+      <form onSubmit={form.onSubmit(onSubmit)}>
         <Stack gap="md">
-          <AppInput 
-            label="Название *" 
-            placeholder="Наименование" 
-            {...form.getInputProps("name")} 
-            radius="sm" 
-          />
-          
+          <AppInput label="Название *" placeholder="Наименование" {...form.getInputProps("name")} />
           <AppSelect
-            label="Тип (Юр. лицо / Физ. лицо) *"
-            placeholder="Выберите тип"
-            allowDeselect={false} 
-            clearable={false}
-            data={[
-              { label: 'Юр. лицо', value: 'LEGAL' }, 
-              { label: 'Физ. лицо', value: 'INDIVIDUAL' }
-            ]}
-            {...form.getInputProps("type")} 
-            radius="sm"
+            label="Тип *"
+            data={[{ label: 'Юр. лицо', value: 'LEGAL' }, { label: 'Физ. лицо', value: 'INDIVIDUAL' }]}
+            {...form.getInputProps("type")}
           />
+          <AppInput label="ИИН/БИН" placeholder="12 цифр" {...form.getInputProps("bin_or_iin")} />
           
-          <AppInput 
-            label="ИИН/БИН" 
-            placeholder="Введите 12 цифр" 
-            {...form.getInputProps("bin_or_iin")} 
-            radius="sm" 
-          />
-          
-          <NumberInput
-            label="Процент МС" 
-            placeholder="0.00"
-            hideControls
-            decimalScale={2}
-            min={0}
-            max={100}
-            {...form.getInputProps("local_content_pct")} 
-            radius="sm"
-          />
+          <Group grow>
+            <NumberInput label="Процент МС" hideControls min={0} max={100} {...form.getInputProps("local_content_pct")} />
+            <NumberInput label="Усвоенный бюджет" hideControls {...form.getInputProps("budget_used")} />
+          </Group>
 
-          <NumberInput
-            label="Усвоенный бюджет"
-            placeholder="0"
-            hideControls
-            min={0}
-            {...form.getInputProps("budget_used")}
-            radius="sm"
-          />
-
-          <NumberInput
-            label="Общий бюджет"
-            placeholder="0"
-            hideControls
-            min={0}
-            {...form.getInputProps("budget_total")}
-            radius="sm"
-          />
-
-          {/* Статус показываем ТОЛЬКО при редактировании */}
           {mode === "edit" && (
-            <Group justify="space-between" p="sm" style={{ background: '#F8F9FA', borderRadius: 10 }}>
-              <Text size="sm" fw={500}>Статус</Text>
+            <Group justify="space-between" p="sm" style={{ background: 'var(--mantine-color-gray-0)', borderRadius: rem(10) }}>
+              <Text size="sm" fw={500}>Статус активен</Text>
               <Switch 
-                color={form.values.is_active ? "green" : "red"} 
-                thumbIcon={null} 
-                styles={{
-                  track: {
-                    backgroundColor: form.values.is_active ? undefined : 'var(--mantine-color-red-filled)',
-                    borderColor: form.values.is_active ? undefined : 'var(--mantine-color-red-filled)',
-                  }
-                }}
                 checked={form.values.is_active}
                 onChange={(event) => form.setFieldValue('is_active', event.currentTarget.checked)}
-                radius="sm"
+                color="success"
                 size="md"
               />
             </Group>
           )}
           
-          <Group justify="flex-end" mt="xl" gap="md" wrap="nowrap">
+          <Group justify="space-between" mt="xl" wrap="wrap" gap="xs">
             {mode === "edit" && (
               <Button 
                 variant="subtle" 
-                color="red" 
+                color="error" 
                 leftSection={<IconTrash size={16}/>} 
-                onClick={onDelete} 
-                mr="auto" 
-                radius="sm"
+                onClick={onDelete}
                 px="xs"
               >
                 Удалить
               </Button>
             )}
-            <Group gap="xs" wrap="nowrap">
+            
+            <Group gap="xs" style={{ flexGrow: mode === "edit" ? 0 : 1 }} justify="flex-end">
               <AppButton 
                 variant="subtle" 
                 onClick={onClose} 
-                radius="sm" 
                 c="dimmed"
-                px="md"
+                px="sm"
               >
                 Отмена
               </AppButton>
-              
               <AppButton 
                 type="submit" 
-                color="indigo" 
-                radius="sm"
+                color="primary"
                 px="md"
               >
-                {mode === "create" ? "Добавить" : "Изменить"}
+                {mode === "create" ? "Добавить" : "Сохранить"}
               </AppButton>
             </Group>
           </Group>
