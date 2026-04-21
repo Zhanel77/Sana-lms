@@ -280,7 +280,7 @@ export function EmployeesImportPageWidget() {
                   <TableTbody>
                     <TableTr>
                       <TableTd style={{ fontSize: rem(12), wordBreak: "break-word" }}>
-                        550e8400-e29b-41d4-a716-446655440000
+                        ТОО &quot;KazAgroTrade&quot;
                       </TableTd>
                       <TableTd>Иванов Иван Иванович</TableTd>
                       <TableTd>employee@gmail.com</TableTd>
