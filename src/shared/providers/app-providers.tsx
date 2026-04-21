@@ -34,7 +34,7 @@ export function AppProviders({
             initialDictionary={initialDictionary}
             initialLocale={initialLocale}
           >
-            <Notifications position="top-right" />
+            <Notifications position="top-right" autoClose={4000} />
             {children}
           </I18nProvider>
         </QueryClientProvider>

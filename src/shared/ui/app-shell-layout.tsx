@@ -1,28 +1,159 @@
 "use client";
 
-import { ActionIcon, AppShell, Avatar, Burger, Group, NavLink, Stack, Text, ThemeIcon } from "@mantine/core";
-import { IconBuilding, IconLogout } from "@tabler/icons-react";
+import {
+  ActionIcon,
+  AppShell,
+  Avatar,
+  Box,
+  Burger,
+  Divider,
+  Group,
+  NavLink,
+  rem,
+  Stack,
+  Text,
+  ThemeIcon,
+  UnstyledButton,
+} from "@mantine/core";
+import {
+  IconBell,
+  IconBuilding,
+  IconCertificate,
+  IconChartBar,
+  IconChevronRight,
+  IconClipboardList,
+  IconClock,
+  IconExternalLink,
+  IconFileDescription,
+  IconLayoutDashboard,
+  IconLogout,
+  IconPackage,
+  IconSettings,
+  IconTruck,
+  IconUsers,
+} from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
+import { semanticColors } from "@/shared/theme/tokens";
 
-import { getFederatedLogoutUrl } from "@/shared/auth/actions";
-import { appConfig } from "@/shared/config/app-config";
-import { useTranslation } from "@/shared/i18n/hooks/use-translation";
 import { ACCESS_POLICY } from "@/shared/lib/access-policy";
-import { hasAnyRole } from "@/shared/lib/rbac";
-
+import { hasAnyRole, getPrimaryRole } from "@/shared/lib/rbac";
 import { LocaleSwitcher } from "./locale-switcher";
 import { signOut, useSession } from "next-auth/react";
+import type { KeycloakRole } from "@/shared/lib/rbac";
 
-const navItems = [
+type NavItem = {
+  href: string;
+  icon: React.FC<{ size?: number }>;
+  label: string;
+  mock: boolean;
+  allowedRoles: readonly KeycloakRole[];
+};
+
+// Единый конфиг навигации. Порядок определяет порядок в сайдбаре для каждой роли.
+// Фильтрация происходит через hasAnyRole(roles, item.allowedRoles).
+const NAV_ITEMS: NavItem[] = [
   {
-    allowedRoles: ACCESS_POLICY.navigation.organizations,
-    href: "/organizations",
+    href: "/dashboard",
+    icon: IconLayoutDashboard,
+    label: "Дашборд",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.dashboard,
+  },
+  {
+    href: "/employees",
+    icon: IconUsers,
+    label: "Сотрудники",
+    mock: false,
+    allowedRoles: ACCESS_POLICY.navigation.employees,
+  },
+  {
+    href: "/external-courses",
+    icon: IconExternalLink,
+    label: "Внешнее обучение",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.externalCourses,
+  },
+  {
+    href: "/scorm",
+    icon: IconPackage,
+    label: "Scorm курсы",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.scorm,
+  },
+  {
+    href: "/events",
+    icon: IconClock,
+    label: "Мероприятия",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.events,
+  },
+  {
+    href: "/training-requests",
+    icon: IconClipboardList,
+    label: "Заявки на обучение",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.trainingRequests,
+  },
+  {
+    href: "/certificates",
+    icon: IconCertificate,
+    label: "Сертификаты",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.certificates,
+  },
+  {
+    href: "/suppliers",
+    icon: IconTruck,
+    label: "Поставщики",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.suppliers,
+  },
+  {
+    href: "/contracts",
+    icon: IconFileDescription,
+    label: "Договора",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.contracts,
+  },
+  {
+    href: "/dzo",
     icon: IconBuilding,
-    labelKey: "admin.organizations",
+    label: "ДЗО",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.dzo,
+  },
+  {
+    href: "/analytics",
+    icon: IconChartBar,
+    label: "Аналитика и отчет",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.analytics,
+  },
+];
+
+const BOTTOM_NAV_ITEMS = [
+  {
+    href: "/notifications",
+    icon: IconBell,
+    label: "Уведомления",
+    allowedRoles: ACCESS_POLICY.navigation.notifications,
+  },
+  {
+    href: "/settings",
+    icon: IconSettings,
+    label: "Настройки",
+    allowedRoles: ACCESS_POLICY.navigation.settings,
   },
 ] as const;
+
+const ROLE_LABELS: Record<string, string> = {
+  SA: "Super Admin",
+  ADM: "Admin",
+  HR: "HR",
+  EMP: "Employee",
+};
 
 type AppShellLayoutProps = {
   children: ReactNode;
@@ -30,46 +161,100 @@ type AppShellLayoutProps = {
 
 export function AppShellLayout({ children }: AppShellLayoutProps) {
   const pathname = usePathname();
-  const { t } = useTranslation("navigation");
   const [mobileOpened, setMobileOpened] = useState(false);
   const { data: session } = useSession();
   const roles = session?.roles ?? [];
-  const visibleNavItems = navItems.filter((item) =>
+
+  const visibleNavItems = NAV_ITEMS.filter((item) =>
     hasAnyRole(roles, item.allowedRoles),
   );
 
-  const userInitials =
-    session?.user?.name
-      ?.split(" ")
-      .map((part) => part[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() ?? "?";
+  const visibleBottomItems = BOTTOM_NAV_ITEMS.filter((item) =>
+    hasAnyRole(roles, item.allowedRoles),
+  );
+
+  const userName = session?.user?.name ?? "Пользователь";
+  const primaryRole = getPrimaryRole(roles);
+  const roleLabel = primaryRole ? (ROLE_LABELS[primaryRole] ?? primaryRole) : "";
+
+  const userInitials = userName
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   const handleLogout = async () => {
-    const url = await getFederatedLogoutUrl();
-
-    await signOut({ redirect: false });
-
-    if (url) {
-      window.location.href = url;
-    } else {
+    try {
+      const res = await fetch("/api/auth/logout");
+      const data = await res.json();
+      await signOut({ redirect: false });
+      window.location.href = data.url ?? "/";
+    } catch {
+      await signOut({ redirect: false });
       window.location.href = "/";
     }
   };
 
+  const navLinkStyles = (active: boolean) => ({
+    root: {
+      borderRadius: rem(8),
+      backgroundColor: active ? semanticColors.primaryActive : "transparent",
+    },
+    label: {
+      color: active ? semanticColors.primary : "#1A1A1A",
+      fontSize: rem(14),
+      fontWeight: active ? 500 : 400,
+    },
+  });
+
+  const renderNavLink = (item: NavItem) => {
+    const Icon = item.icon;
+    const active = isActive(item.href);
+    const shared = {
+      active,
+      color: "primary" as const,
+      label: item.label,
+      leftSection: (
+        <ThemeIcon color={active ? "primary" : "gray"} size={28} variant="transparent">
+          <Icon size={18} />
+        </ThemeIcon>
+      ),
+      onClick: () => setMobileOpened(false),
+      styles: navLinkStyles(active),
+    };
+
+    return item.mock ? (
+      <NavLink key={item.href} {...shared} component="button" />
+    ) : (
+      <NavLink key={item.href} {...shared} component={Link} href={item.href} />
+    );
+  };
+
   return (
     <AppShell
-      header={{ height: 56 }}
+      header={{ height: 92 }}
       navbar={{
         breakpoint: "sm",
         collapsed: { mobile: !mobileOpened },
-        width: 280,
+        width: { base: "100%", sm: "16%", lg: rem(230) },
       }}
-      padding="md"
+      padding={0}
     >
-      <AppShell.Header px="md">
-        <Group h="100%" justify="space-between" wrap="nowrap">
+      <AppShell.Header
+        style={{
+          background: "#fff",
+          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.08)",
+          zIndex: 102,
+          display: "flex",
+          alignItems: "center",
+          paddingLeft: rem(24),
+          paddingRight: rem(24),
+        }}
+      >
+        <Group h="100%" justify="space-between" w="100%" wrap="nowrap">
           <Group gap="sm" wrap="nowrap">
             <Burger
               hiddenFrom="sm"
@@ -77,13 +262,19 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               opened={mobileOpened}
               size="sm"
             />
-            <Text fw={700} size="lg">
-              {appConfig.shortName}
+            <Text
+              style={{
+                color: semanticColors.primary,
+                fontFamily: "var(--font-roboto), sans-serif",
+                fontSize: rem(20),
+                fontWeight: 700,
+              }}
+            >
+              Sana LMS
             </Text>
           </Group>
-          <Group>
+          <Group gap="sm">
             <LocaleSwitcher />
-
             {session?.user && (
               <Group gap="sm" visibleFrom="xs">
                 <Avatar color="primary" radius="xl" size="sm">
@@ -106,19 +297,31 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="md">
-        <Stack gap={4}>
-          {visibleNavItems.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+      <AppShell.Navbar
+        style={{
+          background: "#F8FAFC",
+          borderRight: `1px solid ${semanticColors.primaryMuted}`,
+          display: "flex",
+          flexDirection: "column",
+          padding: `${rem(16)} ${rem(12)}`,
+        }}
+      >
+        <Stack gap={2} style={{ flex: 1, overflowY: "auto" }}>
+          {visibleNavItems.map(renderNavLink)}
+        </Stack>
 
+        <Stack gap={2} mt="md">
+          <Divider color={semanticColors.primaryMuted} mb={rem(8)} />
+          {visibleBottomItems.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
             return (
               <NavLink
                 active={active}
-                component={Link}
-                href={item.href}
+                color="primary"
+                component="button"
                 key={item.href}
-                label={t(item.labelKey)}
+                label={item.label}
                 leftSection={
                   <ThemeIcon
                     color={active ? "primary" : "gray"}
@@ -129,14 +332,42 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
                     <Icon size={18} />
                   </ThemeIcon>
                 }
-                onClick={() => setMobileOpened(false)}
+                styles={navLinkStyles(active)}
               />
             );
           })}
+          <Divider color={semanticColors.primaryMuted} mt={rem(8)} mb={rem(8)} />
+          <UnstyledButton
+            style={{ padding: `${rem(8)} ${rem(8)}`, borderRadius: rem(8) }}
+          >
+            <Group justify="space-between" wrap="nowrap">
+              <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
+                <Avatar color="primary" radius="xl" size="md" style={{ flexShrink: 0 }}>
+                  {userInitials}
+                </Avatar>
+                <Box style={{ minWidth: 0 }}>
+                  <Text
+                    lineClamp={2}
+                    style={{
+                      fontSize: rem(13),
+                      fontWeight: 600,
+                      color: "#1A1A1A",
+                      lineHeight: 1.3,
+                      wordBreak: "break-word",
+                    }}
+                  >
+                    {userName}
+                  </Text>
+                  <Text style={{ fontSize: rem(12), color: "#868E96" }}>{roleLabel}</Text>
+                </Box>
+              </Group>
+              <IconChevronRight color="#868E96" size={16} style={{ flexShrink: 0 }} />
+            </Group>
+          </UnstyledButton>
         </Stack>
       </AppShell.Navbar>
 
-      <AppShell.Main>{children}</AppShell.Main>
+      <AppShell.Main style={{ background: "#F8FAFC" }}>{children}</AppShell.Main>
     </AppShell>
   );
 }
