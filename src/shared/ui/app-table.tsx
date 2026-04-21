@@ -24,16 +24,7 @@ type AppTableProps<T> = {
   rowKey: (row: T) => React.Key;
 };
 
-<<<<<<< HEAD
 export function AppTable<T>({ columns, data, emptyMessage, rowKey }: AppTableProps<T>) {
-=======
-export function AppTable<T>({
-  columns,
-  data,
-  emptyMessage,
-  rowKey,
-}: AppTableProps<T>) {
->>>>>>> feat/contracts-suppliers-actions
   if (data.length === 0) {
     return (
       <Text c="dimmed" size="sm">
