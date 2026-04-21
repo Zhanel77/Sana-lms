@@ -11,6 +11,10 @@ const PROTECTED_ZONES = [
     allowedRoles: ACCESS_POLICY.pages.employees,
     href: "/employees",
   },
+  {
+    allowedRoles: ACCESS_POLICY.pages.employeesImport,
+    href: "/employees/import",
+  },
 ] as const;
 
 export default auth((req) => {

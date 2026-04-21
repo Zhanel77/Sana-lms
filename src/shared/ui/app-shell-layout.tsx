@@ -41,63 +41,96 @@ import { ACCESS_POLICY } from "@/shared/lib/access-policy";
 import { hasAnyRole, getPrimaryRole } from "@/shared/lib/rbac";
 import { LocaleSwitcher } from "./locale-switcher";
 import { signOut, useSession } from "next-auth/react";
+import type { KeycloakRole } from "@/shared/lib/rbac";
 
-// Порядок для ADM: Дашборд, Внешнее обучение, Scorm, Мероприятия,
-// Заявки на обучение, Сертификаты, Поставщики, Договора, ДЗО, Сотрудники, Аналитика
-// Порядок для HR: Дашборд, Сотрудники, Внешнее обучение, Scorm, Мероприятия,
-// Заявки на обучение, Сертификаты
 type NavItem = {
   href: string;
   icon: React.FC<{ size?: number }>;
   label: string;
   mock: boolean;
+  allowedRoles: readonly KeycloakRole[];
 };
 
-// ADM: Дашборд, Внешнее обучение, Scorm, Мероприятия, Заявки, Сертификаты,
-//       Поставщики, Договора, ДЗО, Сотрудники, Аналитика
-const ADM_NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", icon: IconLayoutDashboard, label: "Дашборд", mock: true },
+// Единый конфиг навигации. Порядок определяет порядок в сайдбаре для каждой роли.
+// Фильтрация происходит через hasAnyRole(roles, item.allowedRoles).
+const NAV_ITEMS: NavItem[] = [
+  {
+    href: "/dashboard",
+    icon: IconLayoutDashboard,
+    label: "Дашборд",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.dashboard,
+  },
+  {
+    href: "/employees",
+    icon: IconUsers,
+    label: "Сотрудники",
+    mock: false,
+    allowedRoles: ACCESS_POLICY.navigation.employees,
+  },
   {
     href: "/external-courses",
     icon: IconExternalLink,
     label: "Внешнее обучение",
     mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.externalCourses,
   },
-  { href: "/scorm", icon: IconPackage, label: "Scorm курсы", mock: true },
-  { href: "/events", icon: IconClock, label: "Мероприятия", mock: true },
+  {
+    href: "/scorm",
+    icon: IconPackage,
+    label: "Scorm курсы",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.scorm,
+  },
+  {
+    href: "/events",
+    icon: IconClock,
+    label: "Мероприятия",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.events,
+  },
   {
     href: "/training-requests",
     icon: IconClipboardList,
     label: "Заявки на обучение",
     mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.trainingRequests,
   },
-  { href: "/certificates", icon: IconCertificate, label: "Сертификаты", mock: true },
-  { href: "/suppliers", icon: IconTruck, label: "Поставщики", mock: true },
-  { href: "/contracts", icon: IconFileDescription, label: "Договора", mock: true },
-  { href: "/dzo", icon: IconBuilding, label: "ДЗО", mock: true },
-  { href: "/employees", icon: IconUsers, label: "Сотрудники", mock: false },
-  { href: "/analytics", icon: IconChartBar, label: "Аналитика и отчет", mock: true },
-];
-
-// HR: Дашборд, Сотрудники, Внешнее обучение, Scorm, Мероприятия, Заявки, Сертификаты
-const HR_NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", icon: IconLayoutDashboard, label: "Дашборд", mock: true },
-  { href: "/employees", icon: IconUsers, label: "Сотрудники", mock: false },
   {
-    href: "/external-courses",
-    icon: IconExternalLink,
-    label: "Внешнее обучение",
+    href: "/certificates",
+    icon: IconCertificate,
+    label: "Сертификаты",
     mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.certificates,
   },
-  { href: "/scorm", icon: IconPackage, label: "Scorm курсы", mock: true },
-  { href: "/events", icon: IconClock, label: "Мероприятия", mock: true },
   {
-    href: "/training-requests",
-    icon: IconClipboardList,
-    label: "Заявки на обучение",
+    href: "/suppliers",
+    icon: IconTruck,
+    label: "Поставщики",
     mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.suppliers,
   },
-  { href: "/certificates", icon: IconCertificate, label: "Сертификаты", mock: true },
+  {
+    href: "/contracts",
+    icon: IconFileDescription,
+    label: "Договора",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.contracts,
+  },
+  {
+    href: "/dzo",
+    icon: IconBuilding,
+    label: "ДЗО",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.dzo,
+  },
+  {
+    href: "/analytics",
+    icon: IconChartBar,
+    label: "Аналитика и отчет",
+    mock: true,
+    allowedRoles: ACCESS_POLICY.navigation.analytics,
+  },
 ];
 
 const BOTTOM_NAV_ITEMS = [
@@ -132,10 +165,9 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
   const { data: session } = useSession();
   const roles = session?.roles ?? [];
 
-  // Выбираем список пунктов меню по роли
-  const isAdm = hasAnyRole(roles, ["SA", "ADM"]);
-  const navItems = isAdm ? ADM_NAV_ITEMS : HR_NAV_ITEMS;
-  const visibleNavItems = navItems;
+  const visibleNavItems = NAV_ITEMS.filter((item) =>
+    hasAnyRole(roles, item.allowedRoles),
+  );
 
   const visibleBottomItems = BOTTOM_NAV_ITEMS.filter((item) =>
     hasAnyRole(roles, item.allowedRoles),

@@ -56,7 +56,7 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<Employ
     department: input.department ?? null,
     direction: input.direction ?? null,
     internal_phone: input.internalPhone ?? null,
-    birth_date: input.birthDate ?? null,
+    birth_date: input.birthDate || null,
   });
   return mapEmployee(res.employee);
 }

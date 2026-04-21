@@ -22,9 +22,10 @@ type DzoSelectOption = {
 };
 
 type EmployeeFormModalProps = {
-  canAssignRole?: boolean; // SA/ADM — показывать выбор HR/Сотрудник
-  dzoLocked?: boolean; // HR — ДЗО заблокирован (уже выбран его)
+  canAssignRole?: boolean;
+  dzoLocked?: boolean;
   dzoOptions: DzoSelectOption[];
+  defaultDzoId?: string; // пре-заполняет поле ДЗО при создании (для кнопки "Добавить" в группе)
   initialValue?: Employee;
   loading: boolean;
   mode: "create" | "edit";
@@ -67,6 +68,7 @@ export function EmployeeFormModal({
   canAssignRole = false,
   dzoLocked = false,
   dzoOptions,
+  defaultDzoId,
   initialValue,
   loading,
   mode,
@@ -134,8 +136,10 @@ export function EmployeeFormModal({
     }
     if (opened && !initialValue) {
       form.reset();
-      // Если только одно ДЗО — автоматически выбираем его (для HR)
-      if (dzoOptions.length === 1) {
+      // Приоритет: defaultDzoId (кнопка группы) → единственный вариант (HR)
+      if (defaultDzoId) {
+        form.setFieldValue("dzoId", defaultDzoId);
+      } else if (dzoOptions.length === 1) {
         form.setFieldValue("dzoId", dzoOptions[0].value);
       }
       setDisplayDate("");
@@ -180,7 +184,6 @@ export function EmployeeFormModal({
             {...form.getInputProps("dzoId")}
           />
 
-          {/* Роль — только SA/ADM */}
           {canAssignRole && (
             <Select
               data={ROLE_OPTIONS}

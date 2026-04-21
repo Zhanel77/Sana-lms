@@ -121,6 +121,7 @@ export function EmployeesPageWidget() {
   const [deleteOpened, setDeleteOpened] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [deletingEmployee, setDeletingEmployee] = useState<Employee | null>(null);
+  const [createDefaultDzoId, setCreateDefaultDzoId] = useState<string | null>(null);
   // Аккордион: Set из dzoName которые свёрнуты
   const [collapsedDzo, setCollapsedDzo] = useState<Set<string>>(new Set());
 
@@ -318,7 +319,10 @@ export function EmployeesPageWidget() {
               <Menu.Dropdown>
                 <Menu.Item
                   leftSection={<IconUserPlus size={16} />}
-                  onClick={() => setCreateOpened(true)}
+                  onClick={() => {
+                    setCreateDefaultDzoId(null);
+                    setCreateOpened(true);
+                  }}
                 >
                   одного сотрудника
                 </Menu.Item>
@@ -470,6 +474,7 @@ export function EmployeesPageWidget() {
                       size="xs"
                       onClick={(e) => {
                         e.stopPropagation();
+                        setCreateDefaultDzoId(dzoEmployees[0]?.dzoId ?? null);
                         setCreateOpened(true);
                       }}
                       style={{
@@ -537,7 +542,7 @@ export function EmployeesPageWidget() {
                             fontSize: rem(13),
                           }}
                         >
-                          Позиция
+                          Должность
                         </TableTh>
                         <TableTh
                           style={{
@@ -680,6 +685,7 @@ export function EmployeesPageWidget() {
           <EmployeeFormModal
             dzoOptions={dzoFormOptions}
             dzoLocked={isHR}
+            defaultDzoId={createDefaultDzoId ?? undefined}
             loading={createMutation.isPending}
             mode="create"
             onClose={() => setCreateOpened(false)}
