@@ -4,8 +4,16 @@ import { hasAnyRole } from "@/shared/lib/rbac";
 
 const PROTECTED_ZONES = [
   {
+    allowedRoles: ACCESS_POLICY.pages.employeesImport,
+    href: "/employees/import",
+  },
+  {
     allowedRoles: ACCESS_POLICY.pages.organizations,
     href: "/organizations",
+  },
+  {
+    allowedRoles: ACCESS_POLICY.pages.employees,
+    href: "/employees",
   },
 ] as const;
 
@@ -15,9 +23,7 @@ export default auth((req) => {
   const isAuthenticated = !!req.auth?.user;
   const roles = req.auth?.roles ?? [];
 
-  const protectedZone = PROTECTED_ZONES.find((zone) =>
-    pathname.startsWith(zone.href),
-  );
+  const protectedZone = PROTECTED_ZONES.find((zone) => pathname.startsWith(zone.href));
 
   if (protectedZone) {
     if (!isAuthenticated) {
