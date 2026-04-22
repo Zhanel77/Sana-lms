@@ -10,13 +10,21 @@ export interface EditContractPayload {
   id: string;
   supplierId: string;
   supplierName: string;
-  contractNumber: string;
-  signedAt: string;
-  endDate: string;
-  vatPercent: number;
+
+  number: string;
+
+  vat: boolean;
+
+  signedDate: string;
+  endDate: string | null;
+
   amountKzt: number;
-  foreignAmount: number | null;
-  foreignCurrency: string;
+  amountWithVatKzt: number;
+
+  currency: string;
+  balanceAtYearEnd: number;
+
   fileName: string | null;
+
   amendments: EditContractAmendmentPayload[];
 }

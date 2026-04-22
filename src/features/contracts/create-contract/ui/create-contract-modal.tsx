@@ -1,31 +1,28 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { mapContractFromDto } from "@/entities/contract/lib/map-contract-from-dto";
+import type { Contract } from "@/entities/contract/model/contract.types";
+import {
+  addAmendment,
+  createContract,
+  getSuppliers,
+  type SupplierDto,
+  uploadContractFile,
+} from "@/infrastructure/api/contracts/contracts-api";
+import { isAPIError } from "@/infrastructure/api/encore/generated/client";
+
 import {
   CreateContractForm,
   type CreateContractSubmitPayload,
 } from "./create-contract-form";
-import type {
-  Contract,
-  ContractAmendment,
-} from "@/entities/contract/model/contract.types";
 import styles from "./create-contract-modal.module.scss";
 
 interface CreateContractModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreated: (contract: Contract) => void;
-}
-
-function getSupplierNameById(supplierId: string): string {
-  switch (supplierId) {
-    case "supplier-1":
-      return 'АО "Растория"';
-    case "supplier-2":
-      return 'ИП "Курмагазы күй"';
-    default:
-      return "Неизвестный поставщик";
-  }
+  onCreated: (contract: Contract) => void | Promise<void>;
 }
 
 export function CreateContractModal({
@@ -33,6 +30,11 @@ export function CreateContractModal({
   onClose,
   onCreated,
 }: CreateContractModalProps) {
+  const [suppliers, setSuppliers] = useState<SupplierDto[]>([]);
+  const [isLoadingSuppliers, setIsLoadingSuppliers] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -46,45 +48,83 @@ export function CreateContractModal({
     return () => document.removeEventListener("keydown", handleEsc);
   }, [isOpen, onClose]);
 
-  function handleSubmit(payload: CreateContractSubmitPayload) {
-    const supplierName = getSupplierNameById(payload.supplierId);
+  useEffect(() => {
+    if (!isOpen) return;
 
-    const amendments: ContractAmendment[] = payload.amendments.map(
-      (amendment) => ({
-        id: amendment.id,
-        number: amendment.number,
-        date: amendment.date,
-        amountKzt: amendment.amountKzt,
-        fileName: null,
-      }),
-    );
+    async function loadSuppliers() {
+      try {
+        setIsLoadingSuppliers(true);
+        setLoadError(null);
 
-    const newContract: Contract = {
-      id: crypto.randomUUID(),
-      supplierId: payload.supplierId,
-      supplierName: supplierName,
+        const data = await getSuppliers({
+          isActive: "true",
+        });
 
-      number: payload.contractNumber,
+        setSuppliers(data);
+      } catch (error) {
+        console.error(error);
+        setLoadError("Не удалось загрузить поставщиков");
+      } finally {
+        setIsLoadingSuppliers(false);
+      }
+    }
 
-      vatPercent: payload.vatPercent,
-      amountKzt: payload.amountKzt,
-      foreignAmount: payload.foreignAmount || null,
-      currencyCode: payload.foreignCurrency || "KZT",
+    loadSuppliers();
+  }, [isOpen]);
 
-      extraBudgetKzt: null,
-      spentBudgetKzt: 0,
+  const suppliersMap = useMemo(() => {
+    return new Map(suppliers.map((supplier) => [supplier.id, supplier]));
+  }, [suppliers]);
 
-      signedAt: payload.signedAt,
-      endDate: payload.endDate,
+  async function handleSubmit(payload: CreateContractSubmitPayload) {
+    try {
+      setIsSubmitting(true);
 
-      fileName: payload.file?.name || null,
-      amendments: amendments,
+      let createdContractDto = await createContract(payload.supplierId, {
+        contract_number: payload.contractNumber,
+        vat_flag: payload.vatPercent > 0,
+        signed_date: payload.signedAt,
+        end_date: payload.endDate,
+        amount: payload.amountKzt,
+        amount_currency: payload.foreignAmount ?? 0,
+        currency: payload.foreignCurrency?.trim() || "KZT",
+        balance_at_year_end: 0,
+      });
 
-      status: "ACTIVE",
-    };
+      if (payload.file) {
+        createdContractDto = await uploadContractFile(
+          createdContractDto.id,
+          payload.file,
+        );
+      }
 
-    onCreated(newContract);
-    onClose();
+      if (payload.amendments.length > 0) {
+        const amendment = payload.amendments[0];
+
+        createdContractDto = await addAmendment(createdContractDto.id, {
+          amendment_number: amendment.number,
+          amendment_date: amendment.date,
+          amendment_amount: amendment.amountKzt,
+        });
+      }
+
+      const supplier = suppliersMap.get(createdContractDto.supplier_id);
+      const mappedContract = mapContractFromDto(createdContractDto, supplier);
+
+      await onCreated(mappedContract);
+      onClose();
+    } catch (error) {
+      console.error(error);
+
+      if (isAPIError(error) && error.status === 409) {
+        alert("Для этого договора дополнительное соглашение уже существует");
+        return;
+      }
+
+      alert("Не удалось создать договор");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   if (!isOpen) {
@@ -108,17 +148,26 @@ export function CreateContractModal({
               onClick={onClose}
               className={styles.closeButton}
               aria-label="Закрыть"
+              disabled={isSubmitting}
             >
               ×
             </button>
           </div>
 
-          <CreateContractForm
-            onSubmit={handleSubmit}
-            onCancel={onClose}
-          />
+          {isLoadingSuppliers ? (
+            <div className={styles.body}>Загрузка поставщиков...</div>
+          ) : loadError ? (
+            <div className={styles.body}>{loadError}</div>
+          ) : (
+            <CreateContractForm
+              suppliers={suppliers}
+              onSubmit={handleSubmit}
+              onCancel={onClose}
+              isSubmitting={isSubmitting}
+            />
+          )}
         </div>
       </div>
     </>
   );
-}  
+}

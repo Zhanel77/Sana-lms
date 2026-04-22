@@ -10,8 +10,8 @@ interface Props {
   isOpen: boolean;
   contract: Contract | null;
   onClose: () => void;
-  onUpdated: (contract: Contract) => void;
-  onDelete?: (contractId: string) => void;
+  onUpdated: (contract: Contract) => void | Promise<void>;
+  onDelete?: (contractId: string) => void | Promise<void>;
 }
 
 export function EditContractModal({
@@ -73,6 +73,7 @@ export function EditContractModal({
 
       <DeleteContractDialog
         isOpen={isDeleteDialogOpen}
+        count={1}
         onClose={() => {
           setIsDeleteDialogOpen(false);
           setContractToDeleteId(null);

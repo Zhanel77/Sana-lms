@@ -46,6 +46,7 @@ export async function createOrganization(
     payload as organizations.CreateOrgRequest,
   );
 
+
   return mapOrganizationDto(response.organization);
 }
 

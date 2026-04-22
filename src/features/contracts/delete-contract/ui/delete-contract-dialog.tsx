@@ -4,8 +4,9 @@ import styles from "@/features/contracts/create-contract/ui/create-contract-moda
 
 interface DeleteContractDialogProps {
   isOpen: boolean;
+  count: number;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
 }
 
 export function DeleteContractDialog({

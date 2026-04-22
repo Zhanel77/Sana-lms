@@ -1,203 +1,196 @@
 import type {
-  Contract,
-  ContractAmendment,
-  ContractHistoryItem,
-} from "@/entities/contract/model/contract.types";
-import type { CreateContractPayload } from "@/features/contracts/create-contract/model/create-contract.types";
-import { contractsMock } from "@/infrastructure/mocks/contracts.mock";
-import { httpClient } from "@/shared/api/http-client";
+  contractssuppliers,
+  suppliers,
+} from "@/infrastructure/api/encore/generated/client";
+import { getEncoreClient } from "@/infrastructure/api/encore/client";
 
-interface CreateAmendmentPayload {
-  number: string;
-  date: string;
-  amountKzt: number;
-  file?: File | null;
+export type ContractDto = contractssuppliers.ContractSupplier;
+export type ContractStatusDto = contractssuppliers.ContractStatus;
+export type CreateContractDto = contractssuppliers.CreateContractRequest;
+export type UpdateContractDto = contractssuppliers.UpdateContractRequest;
+export type SupplierDto = suppliers.Supplier;
+
+type GetContractsParams = {
+  status?: string;
+  supplierId?: string;
+  search?: string;
+  expiryDateFrom?: string;
+  expiryDateTo?: string;
+  page?: number;
+  limit?: number;
+  includeInactive?: boolean;
+};
+
+type AddAmendmentParams = {
+  amendment_number: string;
+  amendment_date: string;
+  amendment_amount: number;
+};
+
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 20;
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
+const ALLOWED_FILE_TYPES = ["application/pdf", "image/png", "image/jpeg"];
+
+export async function getContracts(params?: GetContractsParams) {
+  const client = getEncoreClient();
+
+  return client.contractssuppliers.ListContracts({
+    Status: params?.status ?? "",
+    SupplierID: params?.supplierId ?? "",
+    Search: params?.search ?? "",
+    ExpiryDateFrom: params?.expiryDateFrom ?? "",
+    ExpiryDateTo: params?.expiryDateTo ?? "",
+    Page: params?.page ?? DEFAULT_PAGE,
+    Limit: params?.limit ?? DEFAULT_LIMIT,
+    IncludeInactive: params?.includeInactive ?? false,
+  });
+}
+
+export async function getContractById(id: string) {
+  const client = getEncoreClient();
+  const response = await client.contractssuppliers.GetContract(id);
+
+  return response.contract;
 }
 
 export async function createContract(
-  payload: CreateContractPayload,
-): Promise<Contract> {
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  supplierId: string,
+  payload: CreateContractDto,
+) {
+  const client = getEncoreClient();
+  const response = await client.contractssuppliers.CreateContract(
+    supplierId,
+    payload,
+  );
 
-  return {
-    id: crypto.randomUUID(),
-    supplierId: payload.supplierId,
-    supplierName: getSupplierName(payload.supplierId),
-    number: payload.contractNumber,
-    vatPercent: payload.vatPercent,
-    amountKzt: payload.amount,
-    foreignAmount: payload.foreignAmount ?? null,
-    currencyCode: payload.currency || "KZT",
-    extraBudgetKzt: payload.amendmentAmount ?? null,
-    spentBudgetKzt: 0,
-    signedAt: payload.signedDate,
-    endDate: payload.endDate,
-    fileName: null,
-    amendments: [],
-    history: [
-      {
-        id: crypto.randomUUID(),
-        date: new Date().toISOString(),
-        user: "Администратор",
-        action: "CREATED",
-        changes: `Создан договор ${payload.contractNumber}`,
-      },
-    ],
-    ignoredExpiringSoon: false,
-    status: "ACTIVE",
-  };
+  return response.contract;
 }
 
-export async function getContractById(id: string): Promise<Contract | null> {
-  await new Promise((resolve) => setTimeout(resolve, 200));
+export async function updateContract(
+  id: string,
+  payload: UpdateContractDto,
+) {
+  const client = getEncoreClient();
+  const response = await client.contractssuppliers.UpdateContract(id, payload);
 
-  for (const group of contractsMock) {
-    const contract = group.contracts.find((item) => item.id === id);
+  return response.contract;
+}
 
-    if (contract) {
-      return contract;
-    }
+export async function deleteContract(id: string) {
+  const client = getEncoreClient();
+
+  return client.contractssuppliers.DeleteContract(id);
+}
+
+export async function addAmendment(
+  contractId: string,
+  payload: AddAmendmentParams,
+) {
+  const client = getEncoreClient();
+  const response = await client.contractssuppliers.AddAmendment(contractId, {
+    amendment_number: payload.amendment_number,
+    amendment_date: payload.amendment_date,
+    amendment_amount: payload.amendment_amount,
+  });
+
+  return response.contract;
+}
+
+export async function getSuppliers(params?: {
+  type?: string;
+  isActive?: string;
+  search?: string;
+}) {
+  const client = getEncoreClient();
+
+  const response = await client.suppliers.ListSuppliers({
+    Type: params?.type ?? "",
+    IsActive: params?.isActive ?? "true",
+    Search: params?.search ?? "",
+  });
+
+  return response.suppliers;
+}
+
+export async function uploadContractFile(contractId: string, file: File) {
+  validateContractFile(file);
+
+  const client = getEncoreClient();
+  const fileData = await fileToBase64(file);
+
+  const response = await client.contractssuppliers.UploadFile(contractId, {
+    file_name: file.name,
+    file_data: fileData,
+  });
+
+  return response.contract;
+}
+
+export async function getContractFileUrl(contractId: string) {
+  const client = getEncoreClient();
+
+  return client.contractssuppliers.GetFileURL(contractId);
+}
+
+function validateContractFile(file: File) {
+  if (!file) {
+    throw new Error("Файл не выбран");
   }
 
-  return null;
+  if (file.size <= 0) {
+    throw new Error("Файл пустой");
+  }
+
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error("Размер файла не должен превышать 25 MB");
+  }
+
+  if (!ALLOWED_FILE_TYPES.includes(file.type)) {
+    throw new Error("Разрешены только PDF, PNG и JPEG файлы");
+  }
 }
 
-export async function createContractAmendment(
-  contractId: string,
-  payload: CreateAmendmentPayload,
-): Promise<ContractAmendment> {
-  await new Promise((resolve) => setTimeout(resolve, 300));
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
 
-  return {
-    id: crypto.randomUUID(),
-    number: payload.number,
-    date: payload.date,
-    amountKzt: payload.amountKzt,
-    fileName: payload.file?.name ?? null,
-  };
-}
+    reader.onload = () => {
+      const result = reader.result;
 
-export async function getContractHistory(
-  contractId: string,
-): Promise<ContractHistoryItem[]> {
-  try {
-    const response = await httpClient.get<unknown>(
-      `/contracts-suppliers/${contractId}/history`,
-    );
-
-    return extractContractHistory(response);
-  } catch {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-
-    for (const group of contractsMock) {
-      const contract = group.contracts.find((item) => item.id === contractId);
-
-      if (contract) {
-        return contract.history ?? [];
+      if (typeof result !== "string") {
+        reject(new Error("Не удалось прочитать файл"));
+        return;
       }
-    }
 
-    return [];
-  }
+      const base64 = result.split(",")[1];
+
+      if (!base64) {
+        reject(new Error("Не удалось преобразовать файл в base64"));
+        return;
+      }
+
+      resolve(base64);
+    };
+
+    reader.onerror = () => {
+      reject(new Error("Ошибка чтения файла"));
+    };
+
+    reader.readAsDataURL(file);
+  });
 }
 
-function extractContractHistory(payload: unknown): ContractHistoryItem[] {
-  if (Array.isArray(payload)) {
-    return payload
-      .map(normalizeContractHistoryItem)
-      .filter((item): item is ContractHistoryItem => item !== null);
-  }
+export async function getContractHistory(contractId: string) {
+  const client = getEncoreClient();
+  const response = await client.contractsuppliershistory.GetHistory(contractId);
 
-  if (typeof payload === "object" && payload !== null) {
-    const history = "history" in payload ? (payload as any).history : undefined;
-    const items = "items" in payload ? (payload as any).items : undefined;
-
-    if (Array.isArray(history)) {
-      return history
-        .map(normalizeContractHistoryItem)
-        .filter((item): item is ContractHistoryItem => item !== null);
-    }
-
-    if (Array.isArray(items)) {
-      return items
-        .map(normalizeContractHistoryItem)
-        .filter((item): item is ContractHistoryItem => item !== null);
-    }
-  }
-
-  return [];
+  return response.records;
 }
 
-function normalizeContractHistoryItem(
-  item: unknown,
-): ContractHistoryItem | null {
-  if (typeof item !== "object" || item === null) {
-    return null;
-  }
+export async function validateContract(contractId: string) {
+  const client = getEncoreClient();
+  const response = await client.contractsuppliershistory.ValidateContract(contractId);
 
-  const record = item as Record<string, unknown>;
-
-  const id = getString(record.id) ?? crypto.randomUUID();
-  const date =
-    getString(record.date) ??
-    getString(record.created_at) ??
-    new Date().toISOString();
-  const user =
-    getString(record.user) ?? getString(record.user_name) ?? "Система";
-  const action = getHistoryAction(record.action);
-  const changes =
-    getString(record.changes) ??
-    getString(record.description) ??
-    getString(record.message) ??
-    "";
-
-  return {
-    id,
-    date,
-    user,
-    action,
-    changes,
-  };
-}
-
-function getString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value : null;
-}
-
-function getHistoryAction(value: unknown): ContractHistoryItem["action"] {
-  switch (value) {
-    case "CREATED":
-    case "UPDATED":
-    case "AMENDMENT_ADDED":
-    case "AMENDMENT_UPDATED":
-    case "AMENDMENT_DELETED":
-    case "FILE_UPLOADED":
-    case "IGNORE_EXPIRING_SOON":
-      return value;
-    default:
-      return "UPDATED";
-  }
-}
-
-export async function uploadContractFile(
-  contractId: string,
-  file: File,
-): Promise<{ fileName: string }> {
-  await new Promise((resolve) => setTimeout(resolve, 300));
-
-  return {
-    fileName: file.name,
-  };
-}
-
-function getSupplierName(supplierId: string): string {
-  if (supplierId === "supplier-1") {
-    return "АО «Растория»";
-  }
-
-  if (supplierId === "supplier-2") {
-    return "ИП «Курмагазы күй»";
-  }
-
-  return "ТОО «Sana Training Group»";
+  return response.result;
 }

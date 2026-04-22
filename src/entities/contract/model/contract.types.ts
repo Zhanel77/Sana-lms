@@ -1,59 +1,50 @@
 export type ContractStatus = "ACTIVE" | "EXPIRING_SOON" | "EXPIRED";
 
-export interface ContractAmendment {
+export type ContractAmendment = {
   id: string;
   number: string;
   date: string;
   amountKzt: number;
   fileName: string | null;
-}
+};
 
-export type ContractHistoryAction =
-  | "CREATED"
-  | "UPDATED"
-  | "AMENDMENT_ADDED"
-  | "AMENDMENT_UPDATED"
-  | "AMENDMENT_DELETED"
-  | "FILE_UPLOADED"
-  | "IGNORE_EXPIRING_SOON";
-
-export interface ContractHistoryItem {
+export type ContractHistoryItem = {
   id: string;
   date: string;
   user: string;
-  action: ContractHistoryAction;
+  action: string;
   changes: string;
-}
+};
 
-export interface Contract {
+export type Contract = {
   id: string;
   supplierId: string;
   supplierName: string;
 
   number: string;
 
-  vatPercent: number;
+  vat: boolean;
+
+  signedDate: string;
+  endDate: string | null;
+
   amountKzt: number;
-  foreignAmount: number | null;
-  currencyCode: string;
+  amountWithVatKzt: number;
 
-  extraBudgetKzt: number | null;
-  spentBudgetKzt: number;
-
-  signedAt: string;
-  endDate: string;
-
-  fileName: string | null;
-  amendments: ContractAmendment[];
-  history: ContractHistoryItem[];
-
-  ignoredExpiringSoon?: boolean;
+  currency: string;
+  balanceAtYearEnd: number;
 
   status: ContractStatus;
-}
 
-export interface SupplierContractsGroup {
+  fileName: string | null;
+  ignoredExpiringSoon: boolean;
+
+  amendments: ContractAmendment[];
+  history: ContractHistoryItem[];
+};
+
+export type SupplierContractsGroup = {
   supplierId: string;
   supplierName: string;
   contracts: Contract[];
-}
+};
