@@ -50,7 +50,7 @@ export function ContractsTable({
         <tbody>
           {contracts.map((contract) => {
             const isSelected = selectedContractIds.includes(contract.id);
-            const status = getContractStatus(contract.endDate);
+            const status = contract.status;
             const showExpiringSoon =
               status === "EXPIRING_SOON" && !contract.ignoredExpiringSoon;
 
@@ -79,21 +79,21 @@ export function ContractsTable({
                   </button>
                 </td>
 
-                <td className={styles.cell}>{contract.vatPercent}%</td>
+                <td className={styles.cell}>{contract.vat ? "С НДС" : "Без НДС"}%</td>
 
                 <td className={styles.cell}>
                   {formatMoney(getContractTotalAmount(contract))}
                 </td>
 
                 <td className={styles.cell}>
-                  {contract.extraBudgetKzt === null
+                  {getContractExtraBudget(contract) === 0
                     ? "-"
-                    : formatMoney(contract.extraBudgetKzt)}
+                    : formatMoney(getContractExtraBudget(contract))}
                 </td>
 
                 <td className={styles.cell}>
                   <div className={styles.progressValue}>
-                    {formatMoney(contract.spentBudgetKzt)}
+                    {"-"}
                   </div>
 
                   <div className={styles.progressTrack}>
@@ -171,23 +171,29 @@ function formatMoney(value: number): string {
   }).format(value);
 }
 
+
+function getContractExtraBudget(contract: Contract): number {
+  return contract.amendments.reduce((sum, amendment) => {
+    return sum + amendment.amountKzt;
+  }, 0);
+}
+
+function getContractTotalAmount(contract: Contract): number {
+  return contract.amountKzt + getContractExtraBudget(contract);
+}
+
+function getSpentBudget(contract: Contract): number {
+  return 0;
+}
+
 function getSpentPercent(contract: Contract): number {
-  const totalBudget = contract.amountKzt + (contract.extraBudgetKzt ?? 0);
+  const totalBudget = getContractTotalAmount(contract);
 
   if (totalBudget <= 0) {
     return 0;
   }
 
-  return Math.min((contract.spentBudgetKzt / totalBudget) * 100, 100);
-}
-
-function getContractTotalAmount(contract: Contract): number {
-  const amendmentsTotal = (contract.amendments ?? []).reduce(
-    (sum, amendment) => sum + amendment.amountKzt,
-    0,
-  );
-
-  return contract.amountKzt + amendmentsTotal;
+  return Math.min((getSpentBudget(contract) / totalBudget) * 100, 100);
 }
 
 function getProgressBarClassName(status: Contract["status"]): string {

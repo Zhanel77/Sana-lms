@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import styles from "@/features/contracts/create-contract/ui/create-contract-modal.module.scss";
+import type { Contract } from "@/entities/contract/model/contract.types";
 
 export interface AmendmentFormValues {
   number: string;
@@ -13,11 +14,11 @@ export interface AmendmentFormValues {
 
 interface AmendmentModalProps {
   isOpen: boolean;
-  title: string;
-  submitText: string;
-  initialValues?: AmendmentFormValues;
+  contract?: Contract | null;
+  title?: string;
+  submitText?: string;
   onClose: () => void;
-  onSubmit: (values: AmendmentFormValues) => void;
+  onSubmit: (values: AmendmentFormValues) => void | Promise<void>;
 }
 
 const initialState: AmendmentFormValues = {
@@ -30,9 +31,9 @@ const initialState: AmendmentFormValues = {
 
 export function AmendmentModal({
   isOpen,
+  contract,
   title,
   submitText,
-  initialValues,
   onClose,
   onSubmit,
 }: AmendmentModalProps) {
@@ -41,10 +42,10 @@ export function AmendmentModal({
 
   useEffect(() => {
     if (isOpen) {
-      setForm(initialValues ?? initialState);
+      setForm(initialState);
       setErrors({});
     }
-  }, [initialValues, isOpen]);
+  }, [isOpen]);
 
   function sanitizeDecimalInput(value: string) {
     return value.replace(/[^0-9.,]/g, "");
