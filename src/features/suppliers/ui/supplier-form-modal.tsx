@@ -8,7 +8,6 @@ import { AppButton } from "@/shared/ui/app-button";
 import { AppInput } from "@/shared/ui/app-input";
 import { AppModal } from "@/shared/ui/app-modal";
 import { AppSelect } from "@/shared/ui/app-select";
-import { semanticColors } from "@/shared/theme/tokens";
 import type { CreateSupplierInput, Supplier } from "@/entities/supplier/model/supplier";
 
 interface SupplierFormModalProps {
@@ -16,19 +15,26 @@ interface SupplierFormModalProps {
   initialValue?: Supplier;
   opened: boolean;
   onClose: () => void;
-  onSubmit: (values: CreateSupplierInput) => Promise<void>;
+  onSubmit: (values: CreateSupplierInput) => void; 
   onDelete?: () => void;
+  loading?: boolean; 
 }
 
-export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmit, onDelete }: SupplierFormModalProps) {
+export function SupplierFormModal({ 
+  mode, 
+  initialValue, 
+  opened, 
+  onClose, 
+  onSubmit, 
+  onDelete,
+  loading
+}: SupplierFormModalProps) {
   const form = useForm({
     initialValues: {
       name: initialValue?.name ?? "",
       type: initialValue?.type ?? "LEGAL",
       bin_or_iin: initialValue?.bin_or_iin ?? "",
       local_content_pct: initialValue?.local_content_pct ?? 0,
-      budget_used: initialValue?.budget_used ?? 0,
-      budget_total: initialValue?.budget_total ?? 0,
       is_active: initialValue?.is_active ?? true,
     },
     validate: {
@@ -55,8 +61,6 @@ export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmi
           type: initialValue.type,
           bin_or_iin: initialValue.bin_or_iin || "",
           local_content_pct: initialValue.local_content_pct || 0,
-          budget_used: initialValue.budget_used || 0,
-          budget_total: initialValue.budget_total || 0,
           is_active: initialValue.is_active,
         });
       } else {
@@ -64,11 +68,6 @@ export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmi
       }
     }
   }, [opened, mode, initialValue]);
-
-  const handleFormSubmit = async (values: typeof form.values) => {
-    await onSubmit(values);
-    form.reset();
-  };
 
   return (
     <AppModal
@@ -90,10 +89,13 @@ export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmi
           />
           <AppInput label="ИИН/БИН" placeholder="12 цифр" {...form.getInputProps("bin_or_iin")} />
           
-          <Group grow>
-            <NumberInput label="Процент МС" hideControls min={0} max={100} {...form.getInputProps("local_content_pct")} />
-            <NumberInput label="Усвоенный бюджет" hideControls {...form.getInputProps("budget_used")} />
-          </Group>
+          <NumberInput 
+            label="Процент МС" 
+            hideControls 
+            min={0} 
+            max={100} 
+            {...form.getInputProps("local_content_pct")} 
+          />
 
           {mode === "edit" && (
             <Group justify="space-between" p="sm" style={{ background: 'var(--mantine-color-gray-0)', borderRadius: rem(10) }}>
@@ -101,7 +103,7 @@ export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmi
               <Switch 
                 checked={form.values.is_active}
                 onChange={(event) => form.setFieldValue('is_active', event.currentTarget.checked)}
-                color="success"
+                color="teal"
                 size="md"
               />
             </Group>
@@ -111,9 +113,10 @@ export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmi
             {mode === "edit" && (
               <Button 
                 variant="subtle" 
-                color="error" 
+                color="red" 
                 leftSection={<IconTrash size={16}/>} 
                 onClick={onDelete}
+                disabled={loading}
                 px="xs"
               >
                 Удалить
@@ -125,6 +128,7 @@ export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmi
                 variant="subtle" 
                 onClick={onClose} 
                 c="dimmed"
+                disabled={loading}
                 px="sm"
               >
                 Отмена
@@ -132,6 +136,7 @@ export function SupplierFormModal({ mode, initialValue, opened, onClose, onSubmi
               <AppButton 
                 type="submit" 
                 color="primary"
+                loading={loading}
                 px="md"
               >
                 {mode === "create" ? "Добавить" : "Сохранить"}

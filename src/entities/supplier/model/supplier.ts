@@ -10,7 +10,7 @@ export const supplierTypeLabels: Record<SupplierType, string> = {
 
 export const supplierSchema = z.object({
   id: z.string().uuid(),
-  client_id: z.string().uuid(),
+  client_id: z.string().uuid().optional(), 
   type: z.enum(supplierTypes),
   name: z.string().min(1, "Название обязательно").max(300),
   bin_or_iin: z
@@ -20,8 +20,11 @@ export const supplierSchema = z.object({
     ])
     .nullable(),
   local_content_pct: z.number().min(0).max(100).nullable(),
-  budget_used: z.number().min(0).nullable(),
-  budget_total: z.number().min(0).nullable(),
+  
+  budget_total: z.number().min(0).optional().nullable(),
+  budget_used: z.number().min(0).optional().nullable(),
+  budget_remaining: z.number().min(0).optional().nullable(),
+  
   is_active: z.boolean(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
@@ -29,7 +32,7 @@ export const supplierSchema = z.object({
 
 export type Supplier = z.infer<typeof supplierSchema>;
 
-export type CreateSupplierInput = Omit<Supplier, 'id' | 'client_id' | 'createdAt' | 'updatedAt'>;
+export type CreateSupplierInput = Omit<Supplier, 'id' | 'client_id' | 'createdAt' | 'updatedAt' | 'budget_total' | 'budget_used'>;
 
 export type UpdateSupplierInput = Partial<CreateSupplierInput> & { is_active?: boolean };
 

@@ -2,12 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import {
-  listSuppliers,
-  createSupplier,
-  updateSupplier,
-  deleteSupplier,
-} from "@/infrastructure/api/suppliers/suppliers.api";
+import { supplierApi } from "@/infrastructure/api/suppliers/suppliers.api";
 import type {
   CreateSupplierInput,
   UpdateSupplierInput,
@@ -17,7 +12,7 @@ import { suppliersQueryKeys } from "@/features/suppliers/model/suppliers-query-k
 
 export function useSuppliers(filters?: SupplierFilters) {
   return useQuery({
-    queryFn: () => listSuppliers(filters),
+    queryFn: () => supplierApi.getList(filters),
     queryKey: [...suppliersQueryKeys.list(), filters],
   });
 }
@@ -26,7 +21,7 @@ export function useCreateSupplier() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: CreateSupplierInput) => createSupplier(input),
+    mutationFn: (input: CreateSupplierInput) => supplierApi.create(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: suppliersQueryKeys.all,
@@ -40,7 +35,7 @@ export function useUpdateSupplier() {
 
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: UpdateSupplierInput }) =>
-      updateSupplier(id, input),
+      supplierApi.update(id, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: suppliersQueryKeys.all,
@@ -53,7 +48,7 @@ export function useDeleteSupplier() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => deleteSupplier(id),
+    mutationFn: (id: string) => supplierApi.delete(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: suppliersQueryKeys.all,
@@ -66,11 +61,11 @@ export function useDeleteSuppliers() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (ids: string[]) => Promise.all(ids.map(deleteSupplier)),
+    mutationFn: async (ids: string[]) => {
+      await Promise.all(ids.map(id => supplierApi.delete(id)));
+    },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: suppliersQueryKeys.all,
-      });
+      void queryClient.invalidateQueries({ queryKey: suppliersQueryKeys.all });
     },
   });
 }

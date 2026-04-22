@@ -32,6 +32,7 @@ const BROWSER = typeof globalThis === "object" && ("window" in globalThis);
  * Client is an API client for the 2bqra Encore application.
  */
 export default class Client {
+    public readonly contractssuppliers: contractssuppliers.ServiceClient
     public readonly organizations: organizations.ServiceClient
     public readonly suppliers: suppliers.ServiceClient
     private readonly options: ClientOptions
@@ -64,6 +65,7 @@ export default class Client {
         this.target = target
         this.options = options ?? {}
         const base = new BaseClient(this.target, this.options)
+        this.contractssuppliers = new contractssuppliers.ServiceClient(base)
         this.organizations = new organizations.ServiceClient(base)
         this.suppliers = new suppliers.ServiceClient(base)
     }
@@ -103,6 +105,275 @@ export interface ClientOptions {
      * These tokens will be sent as bearer tokens in the Authorization header.
      */
     auth?: string | AuthDataGenerator
+}
+
+export namespace contractssuppliers {
+    /**
+     * AmendmentRequest is the body for POST /contracts-suppliers/id/:id/amendment.
+     */
+    export interface AmendmentRequest {
+        "amendment_number": string
+        "amendment_date": string
+        "amendment_amount": number
+    }
+
+    /**
+     * ContractStatus is the computed lifecycle status of a contract.
+     * It is not stored in the DB — derived from signed_date + contract duration.
+     */
+    export type ContractStatus = string
+
+    /**
+     * ContractSupplier is the domain model for a row in contract_suppliers.
+     * 
+     * TODO: extend with calculation fields once team confirms scope —
+     * cost_per_person, head_count, local_content_share_pct, contract_category,
+     * actual_spent, uso_lektor_cost (see calc-logic spreadsheet).
+     */
+    export interface ContractSupplier {
+        id: string
+        "supplier_id": string
+        "contract_number": string
+        "vat_flag": boolean
+        "signed_date": string
+        "end_date": string
+        status: ContractStatus
+        amount: number
+        "amount_currency": number
+        currency: string
+        "balance_at_year_end": number
+        "amendment_number": string
+        "amendment_date": string
+        "amendment_amount": number
+        "total_with_amendment": number
+        "remaining_amount": number
+        "file_key": string
+        "file_name": string
+        "file_size": number
+        "file_mime_type": string
+        "is_active": boolean
+        "created_at": string
+        "updated_at": string
+    }
+
+    /**
+     * CreateContractRequest is the body for POST /suppliers/:id/contracts.
+     * supplier_id is taken from the URL path, not the body.
+     */
+    export interface CreateContractRequest {
+        "contract_number": string
+        "vat_flag": boolean
+        "signed_date": string
+        "end_date": string
+        amount: number
+        "amount_currency": number
+        currency: string
+        "balance_at_year_end": number
+    }
+
+    /**
+     * DeleteContractResponse confirms a soft-delete.
+     */
+    export interface DeleteContractResponse {
+        message: string
+    }
+
+    /**
+     * FileURLResponse carries a signed download URL for the contract's attached file.
+     */
+    export interface FileURLResponse {
+        url: string
+        "file_name": string
+        "mime_type": string
+        "expires_at": string
+    }
+
+    /**
+     * GetContractResponse is the response for fetching a single contract.
+     */
+    export interface GetContractResponse {
+        contract: ContractSupplier
+    }
+
+    /**
+     * ImportResponse summarises the result of POST /contracts-suppliers/import.
+     */
+    export interface ImportResponse {
+        imported: number
+        failed: number
+        errors: string[]
+    }
+
+    /**
+     * ListContractsFilter holds query-string filters for GET /contracts-suppliers.
+     * Encore binds query params from the struct fields. Encore only allows
+     * non-pointer built-in types in query params, so "not provided" is detected
+     * by zero-value: empty string, zero time, zero int, false bool.
+     * 
+     * include_inactive=false by default — only active contracts are returned.
+     * Pass include_inactive=true to see soft-deleted rows as well.
+     */
+    export interface ListContractsFilter {
+        Status: string
+        SupplierID: string
+        Search: string
+        ExpiryDateFrom: string
+        ExpiryDateTo: string
+        Page: number
+        Limit: number
+        IncludeInactive: boolean
+    }
+
+    /**
+     * ListContractsResponse is the paginated response for listing contracts.
+     */
+    export interface ListContractsResponse {
+        contracts: ContractSupplier[]
+        total: number
+        page: number
+        limit: number
+    }
+
+    /**
+     * UpdateContractRequest is the body for PATCH /contracts-suppliers/id/:id.
+     * All fields are optional — only set fields are updated.
+     * 
+     * amount is NOT editable here — use POST /amendment to change the contract
+     * sum via a formal amendment. That keeps derived fields (total_with_amendment,
+     * remaining_amount) consistent with their audit trail.
+     */
+    export interface UpdateContractRequest {
+        "contract_number": string
+        "vat_flag": boolean
+        "signed_date": string
+        "end_date": string
+        "amount_currency": number
+        currency: string
+        "balance_at_year_end": number
+    }
+
+    /**
+     * UploadFileRequest is the body for POST /contracts-suppliers/id/:id/upload-file.
+     * file_data is base64-encoded bytes of the file contents.
+     * Accepted MIME types: application/pdf, image/png, image/jpeg. Max size 25 MB.
+     */
+    export interface UploadFileRequest {
+        "file_name": string
+        "file_data": string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.AddAmendment = this.AddAmendment.bind(this)
+            this.CreateContract = this.CreateContract.bind(this)
+            this.DeleteContract = this.DeleteContract.bind(this)
+            this.GetContract = this.GetContract.bind(this)
+            this.GetFileURL = this.GetFileURL.bind(this)
+            this.ImportContracts = this.ImportContracts.bind(this)
+            this.ListContracts = this.ListContracts.bind(this)
+            this.UpdateContract = this.UpdateContract.bind(this)
+            this.UploadFile = this.UploadFile.bind(this)
+        }
+
+        /**
+         * AddAmendment records an amendment (доп. соглашение) on the contract.
+         * Only one amendment is allowed per contract; a second attempt returns 409.
+         * Recomputes total_with_amendment and remaining_amount.
+         */
+        public async AddAmendment(id: string, params: AmendmentRequest): Promise<GetContractResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/contracts-suppliers/id/${encodeURIComponent(id)}/amendment`, JSON.stringify(params))
+            return await resp.json() as GetContractResponse
+        }
+
+        /**
+         * CreateContract creates a new supplier contract.
+         */
+        public async CreateContract(supplierID: string, params: CreateContractRequest): Promise<GetContractResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/suppliers/${encodeURIComponent(supplierID)}/contracts`, JSON.stringify(params))
+            return await resp.json() as GetContractResponse
+        }
+
+        /**
+         * DeleteContract soft-deletes a supplier contract (sets is_active=false).
+         */
+        public async DeleteContract(id: string): Promise<DeleteContractResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/contracts-suppliers/id/${encodeURIComponent(id)}`)
+            return await resp.json() as DeleteContractResponse
+        }
+
+        /**
+         * GetContract returns a single supplier contract by ID.
+         */
+        public async GetContract(id: string): Promise<GetContractResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/contracts-suppliers/id/${encodeURIComponent(id)}`)
+            return await resp.json() as GetContractResponse
+        }
+
+        /**
+         * GetFileURL returns a short-lived signed URL to download the contract's file.
+         */
+        public async GetFileURL(id: string): Promise<FileURLResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/contracts-suppliers/id/${encodeURIComponent(id)}/file-url`)
+            return await resp.json() as FileURLResponse
+        }
+
+        /**
+         * ImportContracts bulk-imports contracts from CSV/XLSX.
+         */
+        public async ImportContracts(): Promise<ImportResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/contracts-suppliers/import`)
+            return await resp.json() as ImportResponse
+        }
+
+        /**
+         * ListContracts returns a paginated, filtered list of supplier contracts.
+         */
+        public async ListContracts(params: ListContractsFilter): Promise<ListContractsResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "expiry_date_from": String(params.ExpiryDateFrom),
+                "expiry_date_to":   String(params.ExpiryDateTo),
+                "include_inactive": String(params.IncludeInactive),
+                limit:              String(params.Limit),
+                page:               String(params.Page),
+                search:             params.Search,
+                status:             params.Status,
+                "supplier_id":      params.SupplierID,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/contracts-suppliers`, undefined, {query})
+            return await resp.json() as ListContractsResponse
+        }
+
+        /**
+         * UpdateContract patches a supplier contract.
+         */
+        public async UpdateContract(id: string, params: UpdateContractRequest): Promise<GetContractResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/contracts-suppliers/id/${encodeURIComponent(id)}`, JSON.stringify(params))
+            return await resp.json() as GetContractResponse
+        }
+
+        /**
+         * UploadFile attaches a contract document (pdf/jpg/png) to the contract.
+         * Replaces any previously uploaded file. Max size 25 MB.
+         */
+        public async UploadFile(id: string, params: UploadFileRequest): Promise<GetContractResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/contracts-suppliers/id/${encodeURIComponent(id)}/upload-file`, JSON.stringify(params))
+            return await resp.json() as GetContractResponse
+        }
+    }
 }
 
 export namespace organizations {
@@ -232,7 +503,6 @@ export namespace suppliers {
      * CreateSupplierRequest — body of the request to create a supplier
      */
     export interface CreateSupplierRequest {
-        "client_id": string
         type: SupplierType
         name: string
         "bin_or_iin": string
@@ -254,6 +524,23 @@ export namespace suppliers {
     }
 
     /**
+     * ImportSuppliersRequest — request body for importing suppliers from file.
+     */
+    export interface ImportSuppliersRequest {
+        "file_name": string
+        "file_data": string
+        "selected_rows": number[]
+    }
+
+    /**
+     * ImportSuppliersResponse — response for supplier import.
+     */
+    export interface ImportSuppliersResponse {
+        "imported_count": number
+        message: string
+    }
+
+    /**
      * ListSuppliersParams — query parameters for filtering the supplier list.
      * All fields are optional; omitting a field means no filter is applied for it.
      * is_active defaults to true when not provided.
@@ -272,6 +559,13 @@ export namespace suppliers {
     }
 
     /**
+     * ListSuppliersWithBudgetResponse — response for supplier list with budget aggregation.
+     */
+    export interface ListSuppliersWithBudgetResponse {
+        suppliers: SupplierWithBudget[]
+    }
+
+    /**
      * Supplier — supplier domain model
      */
     export interface Supplier {
@@ -287,6 +581,22 @@ export namespace suppliers {
     export type SupplierType = string
 
     /**
+     * SupplierWithBudget — supplier with aggregated budget data from contract_suppliers.
+     */
+    export interface SupplierWithBudget {
+        id: string
+        "client_id": string
+        type: SupplierType
+        name: string
+        "bin_or_iin": string
+        "local_content_pct": number
+        "is_active": boolean
+        "budget_total": number
+        "budget_used": number
+        "budget_remaining": number
+    }
+
+    /**
      * UpdateSupplierRequest — partial provider update request body.
      */
     export interface UpdateSupplierRequest {
@@ -294,6 +604,41 @@ export namespace suppliers {
         type: SupplierType
         "bin_or_iin": string
         "local_content_pct": number
+        "is_active": boolean
+    }
+
+    /**
+     * UploadSupplierRow — parsed preview row returned by the upload endpoint.
+     */
+    export interface UploadSupplierRow {
+        "row_number": number
+        type: string
+        name: string
+        "bin_or_iin": string
+        "local_content_pct": number
+        "is_valid": boolean
+        include: boolean
+        errors: string[]
+    }
+
+    /**
+     * UploadSuppliersRequest — request body for validating an uploaded suppliers file.
+     */
+    export interface UploadSuppliersRequest {
+        "file_name": string
+        "file_data": string
+    }
+
+    /**
+     * UploadSuppliersResponse — response for upload validation.
+     */
+    export interface UploadSuppliersResponse {
+        "is_valid": boolean
+        "total_rows": number
+        "valid_rows": number
+        "invalid_rows": number
+        errors: string[]
+        rows: UploadSupplierRow[]
     }
 
     export class ServiceClient {
@@ -304,8 +649,11 @@ export namespace suppliers {
             this.CreateSupplier = this.CreateSupplier.bind(this)
             this.DeleteSupplier = this.DeleteSupplier.bind(this)
             this.GetSupplier = this.GetSupplier.bind(this)
+            this.ImportSuppliers = this.ImportSuppliers.bind(this)
             this.ListSuppliers = this.ListSuppliers.bind(this)
+            this.ListSuppliersWithBudget = this.ListSuppliersWithBudget.bind(this)
             this.UpdateSupplier = this.UpdateSupplier.bind(this)
+            this.UploadSuppliers = this.UploadSuppliers.bind(this)
         }
 
         /**
@@ -336,6 +684,15 @@ export namespace suppliers {
         }
 
         /**
+         * ImportSuppliers imports suppliers from uploaded .xlsx or .csv file.
+         */
+        public async ImportSuppliers(params: ImportSuppliersRequest): Promise<ImportSuppliersResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/suppliers-import/import`, JSON.stringify(params))
+            return await resp.json() as ImportSuppliersResponse
+        }
+
+        /**
          * ListSuppliers returns suppliers with optional filters:
          *   - type: LEGAL | INDIVIDUAL
          *   - is_active: true | false (defaults to true if omitted)
@@ -355,12 +712,41 @@ export namespace suppliers {
         }
 
         /**
+         * ListSuppliersWithBudget returns active suppliers with aggregated budget totals from contracts.
+         * Optional filters:
+         *   - type: LEGAL | INDIVIDUAL
+         *   - is_active: true | false (defaults to true if omitted)
+         *   - search: case-insensitive substring match on name
+         */
+        public async ListSuppliersWithBudget(params: ListSuppliersParams): Promise<ListSuppliersWithBudgetResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "is_active": params.IsActive,
+                search:      params.Search,
+                type:        params.Type,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/supplier/budget`, undefined, {query})
+            return await resp.json() as ListSuppliersWithBudgetResponse
+        }
+
+        /**
          * UpdateSupplier partially updates supplier by id.
          */
         public async UpdateSupplier(id: string, params: UpdateSupplierRequest): Promise<GetSupplierResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/suppliers/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as GetSupplierResponse
+        }
+
+        /**
+         * UploadSuppliers validates uploaded suppliers .xlsx or .csv file before import.
+         */
+        public async UploadSuppliers(params: UploadSuppliersRequest): Promise<UploadSuppliersResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/suppliers-import/upload`, JSON.stringify(params))
+            return await resp.json() as UploadSuppliersResponse
         }
     }
 }
