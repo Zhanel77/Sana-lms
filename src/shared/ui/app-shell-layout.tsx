@@ -51,8 +51,6 @@ type NavItem = {
   allowedRoles: readonly KeycloakRole[];
 };
 
-// Единый конфиг навигации. Порядок определяет порядок в сайдбаре для каждой роли.
-// Фильтрация происходит через hasAnyRole(roles, item.allowedRoles).
 const NAV_ITEMS: NavItem[] = [
   {
     href: "/dashboard",
@@ -107,7 +105,7 @@ const NAV_ITEMS: NavItem[] = [
     href: "/suppliers",
     icon: IconTruck,
     label: "Поставщики",
-    mock: true,
+    mock: false, // Теперь это рабочая страница
     allowedRoles: ACCESS_POLICY.navigation.suppliers,
   },
   {
@@ -155,11 +153,7 @@ const ROLE_LABELS: Record<string, string> = {
   EMP: "Employee",
 };
 
-type AppShellLayoutProps = {
-  children: ReactNode;
-};
-
-export function AppShellLayout({ children }: AppShellLayoutProps) {
+export function AppShellLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileOpened, setMobileOpened] = useState(false);
   const { data: session } = useSession();
@@ -319,7 +313,8 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               <NavLink
                 active={active}
                 color="primary"
-                component="button"
+                component={Link}
+                href={item.href}
                 key={item.href}
                 label={item.label}
                 leftSection={
@@ -333,6 +328,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
                   </ThemeIcon>
                 }
                 styles={navLinkStyles(active)}
+                onClick={() => setMobileOpened(false)}
               />
             );
           })}
