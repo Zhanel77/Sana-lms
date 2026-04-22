@@ -43,7 +43,7 @@ Current local example:
 
 ```bash
 cd "C:\Users\Predator\VS Code Projects\sana_backend\sana-platform"
-encore gen client --env=local --services=organizations --output="C:\Users\Predator\VS Code Projects\sana_frontend\src\infrastructure\api\encore\generated\client.ts"
+encore gen client --env=local --output="C:\Users\Predator\VS Code Projects\sana_frontend\src\infrastructure\api\encore\generated\client.ts"
 ```
 
 What this command does:
