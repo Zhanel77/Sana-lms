@@ -1,2 +1,109 @@
 :root {
+  /* SEMANTIC COLORS */
+
+  --color-primary: #364FC7;
+  --color-primary-hover: #213078;
+  --color-primary-muted: #DEE1FF;
+  --color-primary-active: #ECF4FF;
+
+  --color-error: #FA5252;
+  --color-warning: #FD7E14;
+  --color-success: #40C057;
+  --color-info: #228BE6;
+
+  --color-link: #4263EB;
+
+  --color-text-black: #000000;
+  --color-text-muted: #475569;
+
+  /* PRIMARY SCALE */
+
+  --primary-0: #F1F3FF;
+  --primary-1: #DEE1FF;
+  --primary-2: #C7CEFF;
+  --primary-3: #AAB5FF;
+  --primary-4: #8193FF;
+  --primary-5: #5E77F5;
+  --primary-6: #4263EB;
+  --primary-7: #364FC7;
+  --primary-8: #213078;
+  --primary-9: #17214F;
+
+  /* ERROR SCALE */
+
+  --error-0: #FFF5F5;
+  --error-1: #FFE3E3;
+  --error-2: #FFC9C9;
+  --error-3: #FFA8A8;
+  --error-4: #FF8787;
+  --error-5: #FF6B6B;
+  --error-6: #FA5252;
+  --error-7: #F03E3E;
+  --error-8: #E03131;
+  --error-9: #C92A2A;
+
+  /* WARNING SCALE */
+
+  --warning-0: #FFF4E6;
+  --warning-1: #FFE8CC;
+  --warning-2: #FFD8A8;
+  --warning-3: #FFC078;
+  --warning-4: #FFA94D;
+  --warning-5: #FF922B;
+  --warning-6: #FD7E14;
+  --warning-7: #F76707;
+  --warning-8: #E8590C;
+  --warning-9: #D9480F;
+
+  /* SUCCESS SCALE */
+
+  --success-0: #EBFBEE;
+  --success-1: #D3F9D8;
+  --success-2: #B2F2BB;
+  --success-3: #8CE99A;
+  --success-4: #69DB7C;
+  --success-5: #51CF66;
+  --success-6: #40C057;
+  --success-7: #37B24D;
+  --success-8: #2F9E44;
+  --success-9: #2B8A3E;
+
+  /* INFO SCALE */
+
+  --info-0: #E7F5FF;
+  --info-1: #D0EBFF;
+  --info-2: #A5D8FF;
+  --info-3: #74C0FC;
+  --info-4: #4DABF7;
+  --info-5: #339AF0;
+  --info-6: #228BE6;
+  --info-7: #1C7ED6;
+  --info-8: #1971C2;
+  --info-9: #1864AB;
+
+  /* INK SCALE */
+
+  --ink-0: #F2F5F9;
+  --ink-1: #E3E9F2;
+  --ink-2: #C3CFDF;
+  --ink-3: #9EAEC5;
+  --ink-4: #7F93AF;
+  --ink-5: #6C829F;
+  --ink-6: #5F7693;
+  --ink-7: #4D6177;
+  --ink-8: #415264;
+  --ink-9: #364553;
+
+  /* SAND SCALE */
+
+  --sand-0: #FFF7EC;
+  --sand-1: #FFEFD8;
+  --sand-2: #F8DBB2;
+  --sand-3: #F0C588;
+  --sand-4: #EAB465;
+  --sand-5: #E7A44D;
+  --sand-6: #CF8D3B;
+  --sand-7: #A47130;
+  --sand-8: #795425;
+  --sand-9: #50371A;
 }

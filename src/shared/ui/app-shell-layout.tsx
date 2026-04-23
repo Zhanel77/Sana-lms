@@ -112,7 +112,7 @@ const NAV_ITEMS: NavItem[] = [
     href: "/contracts",
     icon: IconFileDescription,
     label: "Договора",
-    mock: true,
+    mock: false,
     allowedRoles: ACCESS_POLICY.navigation.contracts,
   },
   {

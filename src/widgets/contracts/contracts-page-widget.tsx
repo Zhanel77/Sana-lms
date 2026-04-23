@@ -1,0 +1,379 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { mapContractsToGroups } from "@/entities/contract/lib/map-contract-from-dto";
+import type {
+  Contract,
+  ContractHistoryItem,
+  SupplierContractsGroup,
+} from "@/entities/contract/model/contract.types";
+import {
+  AmendmentModal,
+  type AmendmentFormValues,
+} from "@/features/contracts/amendment-form/ui/amendment-form-modal";
+import type { ContractStatusFilter } from "@/features/contracts/contract-filters/model/contract-filters.types";
+import { CreateContractModal } from "@/features/contracts/create-contract/ui/create-contract-modal";
+import { DeleteContractDialog } from "@/features/contracts/delete-contract/ui/delete-contract-dialog";
+import { EditContractModal } from "@/features/contracts/edit-contract/ui/edit-contract-modal";
+import {
+  addAmendment,
+  deleteContract,
+  getContracts,
+  getSuppliers,
+} from "@/infrastructure/api/contracts/contracts-api";
+import {
+  isAPIError,
+} from "@/infrastructure/api/encore/generated/client";
+
+import { ContractsListWidget } from "./contracts-list-widget";
+import styles from "./contracts-page.module.scss";
+import { ContractsToolbar } from "./contracts-toolbar";
+
+export function ContractsPageWidget() {
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<ContractStatusFilter>("ALL");
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
+  const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
+  const [selectedContractIds, setSelectedContractIds] = useState<string[]>([]);
+  const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
+  const [renewContract, setRenewContract] = useState<Contract | null>(null);
+  const [contractGroups, setContractGroups] = useState<SupplierContractsGroup[]>(
+    [],
+  );
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const addMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const refetchContracts = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setLoadError(null);
+
+      const [contractsResponse, suppliers] = await Promise.all([
+        getContracts({
+          page: 1,
+          limit: 100,
+          search: search.trim() || undefined,
+          status: status === "ALL" ? undefined : status,
+        }),
+        getSuppliers({
+          isActive: "true",
+        }),
+      ]);
+
+      const groups = mapContractsToGroups(
+        contractsResponse.contracts,
+        suppliers,
+      );
+
+      setContractGroups(groups);
+    } catch (error) {
+      console.error(error);
+      setLoadError("Не удалось загрузить договоры");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [search, status]);
+
+  useEffect(() => {
+    refetchContracts();
+  }, [refetchContracts]);
+
+  useEffect(() => {
+    if (!isAddMenuOpen) return;
+
+    function handleClickOutside(event: MouseEvent) {
+      if (!addMenuRef.current) return;
+
+      if (!addMenuRef.current.contains(event.target as Node)) {
+        setIsAddMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isAddMenuOpen]);
+
+  const filteredGroups = useMemo<SupplierContractsGroup[]>(() => {
+    return contractGroups;
+  }, [contractGroups]);
+
+  function handleOpenContract(contract: Contract) {
+    setSelectedContract(contract);
+    setIsEditModalOpen(true);
+  }
+
+  function handleCloseEditModal() {
+    setSelectedContract(null);
+    setIsEditModalOpen(false);
+  }
+
+  async function handleCreatedContract(_createdContract: Contract) {
+    setIsCreateModalOpen(false);
+    await refetchContracts();
+  }
+
+  async function handleUpdatedContract(updatedContract: Contract) {
+    setSelectedContract(updatedContract);
+    setIsEditModalOpen(false);
+    await refetchContracts();
+  }
+
+  async function handleDeleteSingleContract(contractId: string) {
+    try {
+      setIsSubmitting(true);
+
+      await deleteContract(contractId);
+
+      setSelectedContractIds((prev) => prev.filter((id) => id !== contractId));
+      handleCloseEditModal();
+      await refetchContracts();
+    } catch (error) {
+      console.error(error);
+      alert("Не удалось удалить договор");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function handleToggleContract(contractId: string) {
+    setSelectedContractIds((prev) =>
+      prev.includes(contractId)
+        ? prev.filter((id) => id !== contractId)
+        : [...prev, contractId],
+    );
+  }
+
+  function handleToggleAllContracts(contracts: Contract[]) {
+    const contractIds = contracts.map((contract) => contract.id);
+
+    const allSelected = contractIds.every((id) =>
+      selectedContractIds.includes(id),
+    );
+
+    setSelectedContractIds((prev) =>
+      allSelected
+        ? prev.filter((id) => !contractIds.includes(id))
+        : [...new Set([...prev, ...contractIds])],
+    );
+  }
+
+  async function handleDeleteSelectedContracts() {
+    if (selectedContractIds.length === 0) return;
+
+    try {
+      setIsSubmitting(true);
+
+      await Promise.all(
+        selectedContractIds.map((contractId) => deleteContract(contractId)),
+      );
+
+      setSelectedContractIds([]);
+      setIsDeleteDialogOpen(false);
+      await refetchContracts();
+    } catch (error) {
+      console.error(error);
+      alert("Не удалось удалить выбранные договоры");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function handleAddSingleContract() {
+    setIsCreateModalOpen(true);
+    setIsAddMenuOpen(false);
+  }
+
+  function handleAddContractsTable() {
+    setIsAddMenuOpen(false);
+  }
+
+  function handleOpenRenewModal(contract: Contract) {
+    setRenewContract(contract);
+    setIsRenewModalOpen(true);
+  }
+
+  function handleIgnoreExpiringSoon(contractId: string) {
+    setContractGroups((prev) =>
+      prev.map((group) => ({
+        ...group,
+        contracts: group.contracts.map((contract) => {
+          if (contract.id !== contractId) {
+            return contract;
+          }
+
+          const historyItem: ContractHistoryItem = {
+            id: crypto.randomUUID(),
+            date: new Date().toISOString(),
+            user: "Администратор",
+            action: "IGNORE_EXPIRING_SOON",
+            changes: 'Статус "Истекает скоро" проигнорирован пользователем',
+          };
+
+          return {
+            ...contract,
+            ignoredExpiringSoon: true,
+            history: [historyItem, ...(contract.history ?? [])],
+          };
+        }),
+      })),
+    );
+  }
+
+  async function handleRenewContract(values: AmendmentFormValues) {
+    if (!renewContract) return;
+
+    try {
+      setIsSubmitting(true);
+
+      const amountKzt = Number(values.amount.replace(",", "."));
+
+      await addAmendment(renewContract.id, {
+        amendment_number: values.number.trim(),
+        amendment_date: values.date,
+        amendment_amount: amountKzt,
+      });
+
+      setIsRenewModalOpen(false);
+      setRenewContract(null);
+
+      await refetchContracts();
+    } catch (error) {
+      console.error(error);
+
+      if (isAPIError(error) && error.status === 409) {
+        alert("Для этого договора дополнительное соглашение уже существует");
+        return;
+      }
+
+      alert("Не удалось добавить дополнительное соглашение");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  if (isLoading) {
+    return <div className={styles.page}>Загрузка...</div>;
+  }
+
+  if (loadError) {
+    return <div className={styles.page}>{loadError}</div>;
+  }
+
+  return (
+    <>
+      <section className={styles.page}>
+        <div className={styles.container}>
+          <header className={styles.header}>
+            <div className={styles.titleBlock}>
+              <h1 className={styles.title}>Договоры</h1>
+              <p className={styles.description}>
+                Управление договорами с поставщиками и контроль бюджета по
+                обучению.
+              </p>
+            </div>
+
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={styles.deleteButton}
+                onClick={() => setIsDeleteDialogOpen(true)}
+                disabled={selectedContractIds.length === 0 || isSubmitting}
+              >
+                Удалить
+              </button>
+
+              <div ref={addMenuRef} style={{ position: "relative" }}>
+                <button
+                  type="button"
+                  onClick={() => setIsAddMenuOpen((prev) => !prev)}
+                  className={styles.addButton}
+                  disabled={isSubmitting}
+                >
+                  Добавить
+                </button>
+
+                {isAddMenuOpen ? (
+                  <div className={styles.addMenu}>
+                    <button
+                      type="button"
+                      className={styles.addMenuItem}
+                      onClick={handleAddSingleContract}
+                    >
+                      Один договор
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.addMenuItem}
+                      onClick={handleAddContractsTable}
+                    >
+                      Таблица договоров
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </header>
+
+          <ContractsToolbar
+            search={search}
+            status={status}
+            onSearchChange={setSearch}
+            onStatusChange={setStatus}
+          />
+
+          <ContractsListWidget
+            groups={filteredGroups}
+            selectedContractIds={selectedContractIds}
+            onToggleContract={handleToggleContract}
+            onToggleAllContracts={handleToggleAllContracts}
+            onOpenContract={handleOpenContract}
+            onAddSingleContract={handleAddSingleContract}
+            onRenewContract={handleOpenRenewModal}
+            onIgnoreExpiringSoon={handleIgnoreExpiringSoon}
+          />
+        </div>
+      </section>
+
+      <CreateContractModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onCreated={handleCreatedContract}
+      />
+
+      <EditContractModal
+        isOpen={isEditModalOpen}
+        contract={selectedContract}
+        onClose={handleCloseEditModal}
+        onUpdated={handleUpdatedContract}
+        onDelete={handleDeleteSingleContract}
+      />
+
+      <DeleteContractDialog
+        isOpen={isDeleteDialogOpen}
+        count={selectedContractIds.length}
+        onClose={() => setIsDeleteDialogOpen(false)}
+        onConfirm={handleDeleteSelectedContracts}
+      />
+
+      <AmendmentModal
+        isOpen={isRenewModalOpen}
+        contract={renewContract}
+        onClose={() => {
+          setIsRenewModalOpen(false);
+          setRenewContract(null);
+        }}
+        onSubmit={handleRenewContract}
+      />
+    </>
+  );
+}

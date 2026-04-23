@@ -11,16 +11,16 @@ type AccessPolicy = {
 
 export const ACCESS_POLICY = {
   actions: {
-    employeesImport: ["SA", "ADM"],
-    organizationsManage: ["SA", "ADM"],
-    suppliersManage: ["SA", "ADM"],
-    employeesManage: ["SA", "ADM"],
-    employeesView: ["SA", "ADM", "HR"], 
+      employeesImport: ["SA", "ADM"],
+      organizationsManage: ["SA", "ADM"],
+      suppliersManage: ["SA", "ADM"],
+      employeesManage: ["SA", "ADM"],
+      employeesView: ["SA", "ADM", "HR"],
   },
   navigation: {
     dashboard: ["SA", "ADM", "HR", "EMP"],
     dzo: ["SA", "ADM"],
-    organizations: ["SA", "ADM", "HR"],
+    organizations: ["SA", "ADM"],
     employees: ["SA", "ADM", "HR"],
     suppliers: ["SA", "ADM"],
     contracts: ["SA", "ADM"],
@@ -35,10 +35,9 @@ export const ACCESS_POLICY = {
     settings: ["SA", "ADM", "HR", "EMP"],
   },
   pages: {
-    organizations: ["SA", "ADM", "HR"],
     employees: ["SA", "ADM", "HR"],
     employeesImport: ["SA", "ADM"],
-    suppliers: ["SA", "ADM"],
+    organizations: ["SA", "ADM"],
   },
 } as const satisfies AccessPolicy;
 
@@ -54,10 +53,6 @@ export const DEFAULT_PRIVATE_ROUTES = [
   {
     allowedRoles: ACCESS_POLICY.pages.employees,
     href: "/employees",
-  },
-  {
-    allowedRoles: ACCESS_POLICY.pages.suppliers,
-    href: "/suppliers",
   },
 ] as const;
 
