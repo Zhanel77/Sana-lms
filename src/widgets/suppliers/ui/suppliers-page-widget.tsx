@@ -51,9 +51,6 @@ export function SuppliersPageWidget() {
 
   const [debouncedSearch] = useDebouncedValue(filters.name, 300);
 
-  const roles = session?.roles ?? [];
-  const canViewSuppliers = hasAnyRole(roles, ACCESS_POLICY.pages.suppliers);
-
   const {
     data: suppliers = [],
     isLoading,
@@ -119,16 +116,14 @@ export function SuppliersPageWidget() {
     return <Center py="xl"><Loader color="indigo" /></Center>;
   }
 
-  if (!canViewSuppliers) {
-    return (
+  /*return (
       <Container size="xl" py="md">
         <ErrorState
-          title="Доступ запрещён"
-          description="У вас нет прав для просмотра страницы поставщиков."
+            title="Доступ запрещён"
+            description="У вас нет прав для просмотра страницы поставщиков."
         />
       </Container>
-    );
-  }
+  );*/
 
   const hasActiveSelected = suppliers
     .filter((s) => selection.includes(s.id))

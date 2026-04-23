@@ -32,6 +32,15 @@ const DEFAULT_LIMIT = 20;
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const ALLOWED_FILE_TYPES = ["application/pdf", "image/png", "image/jpeg"];
 
+/**
+ * Go backend expects RFC3339 (time.Time)
+ * So we normalize all YYYY-MM-DD → ISO string
+ */
+function toRFC3339(date?: string | null): string {
+  if (!date) return "";
+  return new Date(date).toISOString();
+}
+
 export async function getContracts(params?: GetContractsParams) {
   const client = getEncoreClient();
 
@@ -39,8 +48,8 @@ export async function getContracts(params?: GetContractsParams) {
     Status: params?.status ?? "",
     SupplierID: params?.supplierId ?? "",
     Search: params?.search ?? "",
-    ExpiryDateFrom: params?.expiryDateFrom ?? "",
-    ExpiryDateTo: params?.expiryDateTo ?? "",
+    ExpiryDateFrom: toRFC3339(params?.expiryDateFrom),
+    ExpiryDateTo: toRFC3339(params?.expiryDateTo),
     Page: params?.page ?? DEFAULT_PAGE,
     Limit: params?.limit ?? DEFAULT_LIMIT,
     IncludeInactive: params?.includeInactive ?? false,
@@ -55,42 +64,52 @@ export async function getContractById(id: string) {
 }
 
 export async function createContract(
-  supplierId: string,
-  payload: CreateContractDto,
+    supplierId: string,
+    payload: CreateContractDto,
 ) {
   const client = getEncoreClient();
+
   const response = await client.contractssuppliers.CreateContract(
-    supplierId,
-    payload,
+      supplierId,
+      {
+        ...payload,
+        signed_date: toRFC3339((payload as any).signed_date),
+        end_date: toRFC3339((payload as any).end_date),
+      },
   );
 
   return response.contract;
 }
 
 export async function updateContract(
-  id: string,
-  payload: UpdateContractDto,
+    id: string,
+    payload: UpdateContractDto,
 ) {
   const client = getEncoreClient();
-  const response = await client.contractssuppliers.UpdateContract(id, payload);
+
+  const response = await client.contractssuppliers.UpdateContract(id, {
+    ...payload,
+    signed_date: toRFC3339((payload as any).signed_date),
+    end_date: toRFC3339((payload as any).end_date),
+  });
 
   return response.contract;
 }
 
 export async function deleteContract(id: string) {
   const client = getEncoreClient();
-
   return client.contractssuppliers.DeleteContract(id);
 }
 
 export async function addAmendment(
-  contractId: string,
-  payload: AddAmendmentParams,
+    contractId: string,
+    payload: AddAmendmentParams,
 ) {
   const client = getEncoreClient();
+
   const response = await client.contractssuppliers.AddAmendment(contractId, {
     amendment_number: payload.amendment_number,
-    amendment_date: payload.amendment_date,
+    amendment_date: toRFC3339(payload.amendment_date),
     amendment_amount: payload.amendment_amount,
   });
 
@@ -134,21 +153,12 @@ export async function getContractFileUrl(contractId: string) {
 }
 
 function validateContractFile(file: File) {
-  if (!file) {
-    throw new Error("Файл не выбран");
-  }
-
-  if (file.size <= 0) {
-    throw new Error("Файл пустой");
-  }
-
-  if (file.size > MAX_FILE_SIZE) {
+  if (!file) throw new Error("Файл не выбран");
+  if (file.size <= 0) throw new Error("Файл пустой");
+  if (file.size > MAX_FILE_SIZE)
     throw new Error("Размер файла не должен превышать 25 MB");
-  }
-
-  if (!ALLOWED_FILE_TYPES.includes(file.type)) {
+  if (!ALLOWED_FILE_TYPES.includes(file.type))
     throw new Error("Разрешены только PDF, PNG и JPEG файлы");
-  }
 }
 
 function fileToBase64(file: File): Promise<string> {
@@ -183,14 +193,16 @@ function fileToBase64(file: File): Promise<string> {
 
 export async function getContractHistory(contractId: string) {
   const client = getEncoreClient();
-  const response = await client.contractsuppliershistory.GetHistory(contractId);
+  const response =
+      await client.contractsuppliershistory.GetHistory(contractId);
 
   return response.records;
 }
 
 export async function validateContract(contractId: string) {
   const client = getEncoreClient();
-  const response = await client.contractsuppliershistory.ValidateContract(contractId);
+  const response =
+      await client.contractsuppliershistory.ValidateContract(contractId);
 
   return response.result;
 }

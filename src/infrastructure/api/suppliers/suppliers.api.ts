@@ -15,8 +15,11 @@ export const supplierApi = {
       Type: filters?.type || "",
       IsActive: filters?.is_active !== undefined ? String(filters.is_active) : "",
     });
+
     return response.suppliers.map(mapSupplierDto);
   },
+
+
 
   create: async (data: CreateSupplierInput): Promise<Supplier> => {
     const response = await getEncoreClient().suppliers.CreateSupplier({

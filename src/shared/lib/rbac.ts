@@ -10,9 +10,9 @@ export function hasRole(roles: readonly string[], role: KeycloakRole): boolean {
 
 export function hasAnyRole(
   roles: readonly string[],
-  allowed: readonly KeycloakRole[],
+  allowed: readonly KeycloakRole[] | undefined,
 ): boolean {
-  return allowed.some((role) => roles.includes(role));
+  return allowed ? allowed?.some((role) => roles.includes(role)) : true;
 }
 
 export function getPrimaryRole(roles: readonly string[]): KeycloakRole | null {
