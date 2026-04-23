@@ -309,13 +309,16 @@ export function ContractsPageWidget() {
                       className={styles.addMenuItem}
                       onClick={handleAddSingleContract}
                     >
+                      <img src="/icons/_Icon_.png" alt="" className={styles.icon} />
                       Один договор
                     </button>
+
                     <button
                       type="button"
                       className={styles.addMenuItem}
                       onClick={handleAddContractsTable}
                     >
+                      <img src="/icons/file-spreadsheet.png" alt="" className={styles.icon} />
                       Таблица договоров
                     </button>
                   </div>

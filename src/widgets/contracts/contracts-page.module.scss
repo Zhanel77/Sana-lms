@@ -7,7 +7,8 @@
 }
 
 .container {
-  max-width: 1060px;
+  width: 100%;
+  max-width: 1280px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -37,7 +38,7 @@
 
 .description {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 18px;
   color: var(--color-text-muted);
 }
@@ -103,7 +104,7 @@
 
 .searchInput {
   width: 100%;
-  height: 30px;
+  height: 36px;
   border: 1px solid var(--ink-3);
   border-radius: 10px;
   background: #fff;
@@ -128,7 +129,7 @@
 }
 
 .select {
-  height: 30px;
+  height: 36px;
   min-width: 170px;
   border: 1px solid var(--ink-3);
   border-radius: 10px;
@@ -191,7 +192,7 @@
   th {
     padding: 10px 8px;
     text-align: left;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--color-text-muted);
     white-space: nowrap;
@@ -243,8 +244,8 @@
 }
 
 .cell {
-  padding: 8px 8px;
-  font-size: 11px;
+  padding: 10px 8px;
+  font-size: 12px;
   color: var(--color-text-black);
   vertical-align: middle;
   white-space: nowrap;
@@ -263,13 +264,13 @@
 
 .progressValue {
   margin-bottom: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-black);
   white-space: nowrap;
 }
 
 .progressTrack {
-  width: 140px;
+  width: 160px;
   height: 4px;
   border-radius: 999px;
   background: var(--ink-2);
@@ -298,12 +299,12 @@
   align-items: center;
   gap: 6px;
   min-width: 73px;
-  height: 20px;
+  height: 22px;
   border: 1px solid var(--ink-2);
   border-radius: 999px;
   background: #f9fafb;
   padding: 0 10px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--color-text-muted);
   box-sizing: border-box;
@@ -371,6 +372,14 @@
   cursor: pointer;
   font-size: 14px;
   color: #101828;
+  display: flex;          
+  align-items: center;    
+  gap: 8px; 
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
 }
 
 .addMenuItem:hover {

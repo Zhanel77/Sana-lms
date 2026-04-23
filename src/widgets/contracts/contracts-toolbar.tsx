@@ -3,6 +3,7 @@
 import { CONTRACT_STATUS_FILTER_OPTIONS } from "@/features/contracts/contract-filters/model/contracts-filters.constants";
 import type { ContractStatusFilter } from "@/features/contracts/contract-filters/model/contract-filters.types";
 import styles from "./contracts-page.module.scss";
+import Image from "next/image";
 
 interface ContractsToolbarProps {
   search: string;
@@ -28,7 +29,9 @@ export function ContractsToolbar({
             placeholder="Поиск"
             className={styles.searchInput}
           />
-          <span className={styles.searchIcon}>🔍</span>
+          <span className={styles.searchIcon}>
+            <Image src="/icons/search.png" alt="search" width={16} height={16} />
+          </span>
         </div>
 
         <select
