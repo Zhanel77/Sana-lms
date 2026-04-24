@@ -1,31 +1,43 @@
 "use client";
 
 import { useEffect } from "react";
-import { Stack, NumberInput, Group, Switch, Text, Title, Button, rem } from "@mantine/core";
+import { 
+  Stack, 
+  NumberInput, 
+  Group, 
+  Switch, 
+  Text, 
+  rem, 
+  Divider, 
+  Box, 
+  Title,
+  useMantineTheme
+} from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { IconTrash } from "@tabler/icons-react";
+import { IconX, IconTrash } from "@tabler/icons-react";
 import { AppButton } from "@/shared/ui/app-button";
 import { AppInput } from "@/shared/ui/app-input";
 import { AppModal } from "@/shared/ui/app-modal";
 import { AppSelect } from "@/shared/ui/app-select";
 import type { CreateSupplierInput, Supplier } from "@/entities/supplier/model/supplier";
+import { semanticColors } from "@/shared/theme/tokens";
 
 interface SupplierFormModalProps {
   mode: "create" | "edit";
   initialValue?: Supplier;
   opened: boolean;
   onClose: () => void;
-  onSubmit: (values: CreateSupplierInput) => void; 
+  onSubmit: (values: CreateSupplierInput) => void;
   onDelete?: () => void;
-  loading?: boolean; 
+  loading?: boolean;
 }
 
-export function SupplierFormModal({ 
-  mode, 
-  initialValue, 
-  opened, 
-  onClose, 
-  onSubmit, 
+export function SupplierFormModal({
+  mode,
+  initialValue,
+  opened,
+  onClose,
+  onSubmit,
   onDelete,
   loading
 }: SupplierFormModalProps) {
@@ -46,12 +58,14 @@ export function SupplierFormModal({
       },
       local_content_pct: (value) => {
         if (value == null) return null;
-        if (value < 0) return "Значение не может быть меньше 0";
-        if (value > 100) return "Процент МС не может быть больше 100";
+        if (value < 0) return "Не может быть меньше 0";
+        if (value > 100) return "Не может быть больше 100";
         return null;
       },
     }
   });
+
+  const theme = useMantineTheme();
 
   useEffect(() => {
     if (opened) {
@@ -69,81 +83,122 @@ export function SupplierFormModal({
     }
   }, [opened, mode, initialValue]);
 
+  const inputStyles = {
+    root: { width: '100%' },
+    label: { marginBottom: 5, fontSize: rem(14), fontWeight: 600, color: "#1A1A1A" },
+    input: {
+      height: 36,
+      borderRadius: 8,
+      border: `1px solid ${semanticColors.textMuted}`,
+      fontSize: rem(14),
+      color: "#1A1A1A",
+      '&:focus': { borderColor: semanticColors.primary }
+    }
+  };
+
   return (
     <AppModal
       onClose={onClose}
       opened={opened}
-      title={
-        <Title order={2} fz={18} fw={700} component="span">
-          {mode === "create" ? "Добавить поставщика" : "Редактировать"}
-        </Title>
-      }
+      withCloseButton={false}
+      padding={0}
+      radius={theme.radius.sm}
+      size={450}
+      centered
+      styles={{ content: { overflow: 'hidden' }, body: { padding: 0 } }}
     >
-      <form onSubmit={form.onSubmit(onSubmit)}>
-        <Stack gap="md">
-          <AppInput label="Название *" placeholder="Наименование" {...form.getInputProps("name")} />
-          <AppSelect
-            label="Тип *"
-            data={[{ label: 'Юр. лицо', value: 'LEGAL' }, { label: 'Физ. лицо', value: 'INDIVIDUAL' }]}
-            {...form.getInputProps("type")}
+      <Box pt={1} px={3} pb={2}>
+        <Group justify="space-between" wrap="nowrap">
+          <Title order={2}>
+            {mode === "create" ? "Добавить поставщика" : "Редактировать"}
+          </Title>
+          <IconX 
+            size={20} 
+            style={{ cursor: 'pointer', color: semanticColors.textMuted }} 
+            onClick={onClose} 
           />
-          <AppInput label="ИИН/БИН" placeholder="12 цифр" {...form.getInputProps("bin_or_iin")} />
-          
-          <NumberInput 
-            label="Процент МС" 
-            hideControls 
-            min={0} 
-            max={100} 
-            {...form.getInputProps("local_content_pct")} 
-          />
+        </Group>
+      </Box>
 
-          {mode === "edit" && (
-            <Group justify="space-between" p="sm" style={{ background: 'var(--mantine-color-gray-0)', borderRadius: rem(10) }}>
-              <Text size="sm" fw={500}>Статус активен</Text>
+      <Divider color="#F1F5F9" />
+
+      <form onSubmit={form.onSubmit(onSubmit)}>
+        <Box pt={1} px={3} pb={2}> 
+          <Stack gap={16} mt={16}>
+            <AppInput label="Название *" placeholder="Введите название" styles={inputStyles} {...form.getInputProps("name")} />
+            <AppSelect
+              label="Тип (Юр. лицо / Физ. лицо) *"
+              placeholder="Выберите тип"
+              data={[{ label: 'Юр. лицо', value: 'LEGAL' }, { label: 'Физ. лицо', value: 'INDIVIDUAL' }]}
+              styles={inputStyles}
+              {...form.getInputProps("type")}
+            />
+            <AppInput label="ИИН/БИН" placeholder="Введите 12 цифр" styles={inputStyles} {...form.getInputProps("bin_or_iin")} />
+            
+            <NumberInput 
+              label="Процент МС" 
+              placeholder="0.00"
+              hideControls 
+              decimalScale={2}
+              styles={inputStyles}
+              {...form.getInputProps('local_content_pct')}
+            />
+
+            <Group 
+              justify="space-between" 
+              px={16}
+              style={{ 
+                background: semanticColors.primaryMuted, 
+                borderRadius: 8, 
+                border: `1px solid ${semanticColors.primaryMuted}`,
+                height: 42,
+              }}
+            >
+              <Text size="sm" fw={500} c="#000">Статус активен</Text>
               <Switch 
                 checked={form.values.is_active}
                 onChange={(event) => form.setFieldValue('is_active', event.currentTarget.checked)}
-                color="teal"
-                size="md"
+                size="sm"
+                color={semanticColors.success}
               />
             </Group>
-          )}
-          
-          <Group justify="space-between" mt="xl" wrap="wrap" gap="xs">
+          </Stack>
+
+          <Group justify={mode === "edit" ? "space-between" : "flex-end"} mt={40} wrap="nowrap">
             {mode === "edit" && (
-              <Button 
-                variant="subtle" 
-                color="red" 
-                leftSection={<IconTrash size={16}/>} 
-                onClick={onDelete}
-                disabled={loading}
-                px="xs"
-              >
-                Удалить
-              </Button>
-            )}
-            
-            <Group gap="xs" style={{ flexGrow: mode === "edit" ? 0 : 1 }} justify="flex-end">
               <AppButton 
                 variant="subtle" 
-                onClick={onClose} 
-                c="dimmed"
-                disabled={loading}
-                px="sm"
+                color={semanticColors.error}
+                leftSection={<IconTrash size={16} />}
+                onClick={onDelete}
+                p={4}
+                styles={{ label: { color: semanticColors.error } }}
+                radius={theme.radius.sm}
               >
+                Удалить
+              </AppButton>
+            )}
+
+            <Group gap={12} wrap="nowrap">
+              <AppButton 
+                variant="subtle"
+                onClick={onClose}
+                c={semanticColors.textMuted}
+                fw={600} px={10}
+                radius={theme.radius.sm}>
                 Отмена
               </AppButton>
               <AppButton 
                 type="submit" 
-                color="primary"
                 loading={loading}
-                px="md"
+                radius={theme.radius.sm}
+                style={{ minWidth: mode === "edit" ? 110 : 140, background: semanticColors.primary }}
               >
                 {mode === "create" ? "Добавить" : "Сохранить"}
               </AppButton>
             </Group>
           </Group>
-        </Stack>
+        </Box>
       </form>
     </AppModal>
   );

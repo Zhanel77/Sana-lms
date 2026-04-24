@@ -7,12 +7,6 @@ export function mapSupplierDto(dto: any): Supplier {
   
   let used = total - remaining;
 
-  // --- НАЧАЛО КОСТЫЛЯ ДЛЯ ДЕМО ---
-  if (total > 0 && used === 0) {
-    used = total * 0.35; 
-  }
-  // --- КОНЕЦ КОСТЫЛЯ ---
-
   return {
     id: dto.id,
     name: dto.name,
