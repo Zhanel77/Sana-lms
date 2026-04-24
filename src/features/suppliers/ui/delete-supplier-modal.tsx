@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Group, Modal, Stack, Text, ThemeIcon } from "@mantine/core";
+import { Button, Group, Modal, Stack, Text, ThemeIcon, rem } from "@mantine/core";
 import { IconAlertCircle } from "@tabler/icons-react";
 import { semanticColors } from "@/shared/theme/tokens";
 
@@ -29,23 +29,23 @@ export function DeleteSupplierModal({
       withCloseButton={false}
       overlayProps={{ backgroundOpacity: 0.4, blur: 2 }}
       styles={{
-        content: { borderRadius: 20, padding: 0 },
-        body: { padding: "32px 28px 28px" },
+        content: { borderRadius: "var(--mantine-radius-lg)", padding: 0 },
+        body: { padding: "var(--mantine-spacing-xl) 28px 28px" },
       }}
     >
       <Stack align="center" gap="md">
-        {/* Используем "error" из твоего mantine-theme.ts */}
         <ThemeIcon size={56} radius="xl" color="error" variant="light">
           <IconAlertCircle size={28} />
         </ThemeIcon>
 
         <Text
           style={{
-            fontSize: 20,
+            fontSize: "var(--mantine-font-size-xl)", 
             fontWeight: 700,
-            color: "#1A1A1A",
+            color: "var(--mantine-color-black)",
             textAlign: "center",
-            lineHeight: 1.3,
+            lineHeight: "1.3",
+            fontFamily: "var(--mantine-font-family)",
           }}
         >
           Вы уверены, что хотите удалить{" "}
@@ -54,10 +54,11 @@ export function DeleteSupplierModal({
 
         <Text
           style={{
-            fontSize: 14,
-            color: semanticColors.textMuted,
+            fontSize: rem(14),
+            color: "var(--mantine-color-text-muted)",
             textAlign: "center",
-            lineHeight: 1.6,
+            lineHeight: "1.6",
+            fontFamily: "var(--mantine-font-family)",
           }}
         >
           Это действие нельзя будет отменить. Мы рекомендуем изменить статус на 
@@ -69,9 +70,9 @@ export function DeleteSupplierModal({
             onClick={onClose}
             variant="subtle"
             style={{
-              color: "#1A1A1A",
+              color: "var(--mantine-color-black)",
               fontWeight: 500,
-              fontSize: 15,
+              fontSize: rem(15),
               background: "transparent",
               textDecoration: "underline",
             }}
@@ -82,12 +83,12 @@ export function DeleteSupplierModal({
             loading={loading}
             onClick={onConfirm}
             color="error"
+            radius="sm"
             style={{
-              borderRadius: 8,
               fontWeight: 600,
-              fontSize: 15,
-              paddingLeft: 32,
-              paddingRight: 32,
+              fontSize: rem(15),
+              paddingLeft: rem(32),
+              paddingRight: rem(32),
             }}
           >
             Удалить

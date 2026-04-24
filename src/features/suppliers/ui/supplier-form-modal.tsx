@@ -20,7 +20,7 @@ import { AppInput } from "@/shared/ui/app-input";
 import { AppModal } from "@/shared/ui/app-modal";
 import { AppSelect } from "@/shared/ui/app-select";
 import type { CreateSupplierInput, Supplier } from "@/entities/supplier/model/supplier";
-import { semanticColors } from "@/shared/theme/tokens";
+import { primaryColors, semanticColors } from "@/shared/theme/tokens";
 
 interface SupplierFormModalProps {
   mode: "create" | "edit";
@@ -41,6 +41,8 @@ export function SupplierFormModal({
   onDelete,
   loading
 }: SupplierFormModalProps) {
+  const theme = useMantineTheme();
+
   const form = useForm({
     initialValues: {
       name: initialValue?.name ?? "",
@@ -65,8 +67,6 @@ export function SupplierFormModal({
     }
   });
 
-  const theme = useMantineTheme();
-
   useEffect(() => {
     if (opened) {
       if (mode === "edit" && initialValue) {
@@ -85,13 +85,13 @@ export function SupplierFormModal({
 
   const inputStyles = {
     root: { width: '100%' },
-    label: { marginBottom: 5, fontSize: rem(14), fontWeight: 600, color: "#1A1A1A" },
+    label: { marginBottom: 5, fontSize: rem(14), fontWeight: 600, color: semanticColors.textBlack },
     input: {
       height: 36,
-      borderRadius: 8,
+      borderRadius: theme.radius.sm,
       border: `1px solid ${semanticColors.textMuted}`,
       fontSize: rem(14),
-      color: "#1A1A1A",
+      color: semanticColors.textBlack,
       '&:focus': { borderColor: semanticColors.primary }
     }
   };
@@ -102,12 +102,12 @@ export function SupplierFormModal({
       opened={opened}
       withCloseButton={false}
       padding={0}
-      radius={theme.radius.sm}
+      radius={theme.radius.md}
       size={450}
       centered
       styles={{ content: { overflow: 'hidden' }, body: { padding: 0 } }}
     >
-      <Box pt={1} px={3} pb={2}>
+      <Box pt={theme.spacing.xs} px={theme.spacing.xs} pb={theme.spacing.xs}>
         <Group justify="space-between" wrap="nowrap">
           <Title order={2}>
             {mode === "create" ? "Добавить поставщика" : "Редактировать"}
@@ -120,11 +120,11 @@ export function SupplierFormModal({
         </Group>
       </Box>
 
-      <Divider color="#F1F5F9" />
+      <Divider color={primaryColors[0]} />
 
       <form onSubmit={form.onSubmit(onSubmit)}>
-        <Box pt={1} px={3} pb={2}> 
-          <Stack gap={16} mt={16}>
+        <Box pt={theme.spacing.xs} px={theme.spacing.xs} pb={theme.spacing.xs}> 
+          <Stack gap={theme.spacing.md} mt={theme.spacing.md}>
             <AppInput label="Название *" placeholder="Введите название" styles={inputStyles} {...form.getInputProps("name")} />
             <AppSelect
               label="Тип (Юр. лицо / Физ. лицо) *"
@@ -146,53 +146,55 @@ export function SupplierFormModal({
 
             <Group 
               justify="space-between" 
-              px={16}
+              px={theme.spacing.sm}
               style={{ 
                 background: semanticColors.primaryMuted, 
-                borderRadius: 8, 
+                borderRadius: theme.radius.sm, 
                 border: `1px solid ${semanticColors.primaryMuted}`,
                 height: 42,
               }}
             >
-              <Text size="sm" fw={500} c="#000">Статус активен</Text>
+              <Text size="sm" fw={400} c={semanticColors.textBlack}>Статус</Text>
               <Switch 
                 checked={form.values.is_active}
                 onChange={(event) => form.setFieldValue('is_active', event.currentTarget.checked)}
                 size="sm"
-                color={semanticColors.success}
+                color="success"
               />
             </Group>
           </Stack>
 
-          <Group justify={mode === "edit" ? "space-between" : "flex-end"} mt={40} wrap="nowrap">
+          <Group justify={mode === "edit" ? "space-between" : "flex-end"} mt={rem(40)} wrap="nowrap">
             {mode === "edit" && (
               <AppButton 
                 variant="subtle" 
-                color={semanticColors.error}
+                color="error"
                 leftSection={<IconTrash size={16} />}
                 onClick={onDelete}
                 p={4}
-                styles={{ label: { color: semanticColors.error } }}
-                radius={theme.radius.sm}
+                fw={400} 
+                radius="sm"
               >
                 Удалить
               </AppButton>
             )}
 
-            <Group gap={12} wrap="nowrap">
+            <Group gap={theme.spacing.sm} wrap="nowrap">
               <AppButton 
                 variant="subtle"
                 onClick={onClose}
-                c={semanticColors.textMuted}
-                fw={600} px={10}
-                radius={theme.radius.sm}>
+                color="ink"
+                fw={400} 
+                px={theme.spacing.sm}
+                radius="sm">
                 Отмена
               </AppButton>
               <AppButton 
                 type="submit" 
                 loading={loading}
-                radius={theme.radius.sm}
-                style={{ minWidth: mode === "edit" ? 110 : 140, background: semanticColors.primary }}
+                radius="sm"
+                color="primary"
+                style={{ minWidth: mode === "edit" ? 110 : 140 }}
               >
                 {mode === "create" ? "Добавить" : "Сохранить"}
               </AppButton>
