@@ -5,6 +5,8 @@ import type {
 import { SupplierContractsGroup as SupplierContractsGroupBlock } from "./supplier-contracts-group";
 import styles from "./contracts-page.module.scss";
 
+
+
 interface ContractsListWidgetProps {
   groups: SupplierContractsGroup[];
   selectedContractIds: string[];
@@ -14,6 +16,7 @@ interface ContractsListWidgetProps {
   onAddSingleContract: () => void;
   onRenewContract: (contract: Contract) => void;
   onIgnoreExpiringSoon: (contractId: string) => void;
+  onAddContractForSupplier: (supplierId: string) => void;
 }
 
 export function ContractsListWidget({
@@ -25,6 +28,7 @@ export function ContractsListWidget({
   onAddSingleContract,
   onRenewContract,
   onIgnoreExpiringSoon,
+  onAddContractForSupplier,
 }: ContractsListWidgetProps) {
   return (
     <div className={styles.groups}>
@@ -37,6 +41,7 @@ export function ContractsListWidget({
           onToggleAllContracts={() => onToggleAllContracts(group.contracts)}
           onOpenContract={onOpenContract}
           onAddSingleContract={onAddSingleContract}
+          onAddContractForSupplier={onAddContractForSupplier}
           onRenewContract={onRenewContract}
           onIgnoreExpiringSoon={onIgnoreExpiringSoon}
         />

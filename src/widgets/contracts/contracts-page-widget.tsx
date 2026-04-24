@@ -21,6 +21,7 @@ import {
   deleteContract,
   getContracts,
   getSuppliers,
+  uploadContractFile,
 } from "@/infrastructure/api/contracts/contracts-api";
 import {
   isAPIError,
@@ -49,6 +50,7 @@ export function ContractsPageWidget() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const addMenuRef = useRef<HTMLDivElement | null>(null);
+  const [preselectedSupplierId, setPreselectedSupplierId] = useState<string | null>(null);
 
   const refetchContracts = useCallback(async () => {
     try {
@@ -59,7 +61,6 @@ export function ContractsPageWidget() {
         getContracts({
           page: 1,
           limit: 100,
-          search: search.trim() || undefined,
           status: status === "ALL" ? undefined : status,
         }),
         getSuppliers({
@@ -79,7 +80,7 @@ export function ContractsPageWidget() {
     } finally {
       setIsLoading(false);
     }
-  }, [search, status]);
+  }, [status]); 
 
   useEffect(() => {
     refetchContracts();
@@ -103,9 +104,30 @@ export function ContractsPageWidget() {
     };
   }, [isAddMenuOpen]);
 
-  const filteredGroups = useMemo<SupplierContractsGroup[]>(() => {
-    return contractGroups;
-  }, [contractGroups]);
+  const filteredGroups = useMemo(() => {
+    const value = search.trim().toLowerCase();
+
+    if (!value) return contractGroups;
+
+    return contractGroups
+      .map((group) => {
+        const supplierMatches = group.supplierName
+          .toLowerCase()
+          .includes(value);
+
+        if (supplierMatches) return group;
+
+        const filteredContracts = group.contracts.filter((contract) =>
+          contract.number.toLowerCase().includes(value)
+        );
+
+        return {
+          ...group,
+          contracts: filteredContracts,
+        };
+      })
+      .filter((group) => group.contracts.length > 0);
+  }, [contractGroups, search]);
 
   function handleOpenContract(contract: Contract) {
     setSelectedContract(contract);
@@ -115,6 +137,12 @@ export function ContractsPageWidget() {
   function handleCloseEditModal() {
     setSelectedContract(null);
     setIsEditModalOpen(false);
+  }
+
+  function handleAddSingleContract() {
+    setPreselectedSupplierId(null);
+    setIsCreateModalOpen(true);
+    setIsAddMenuOpen(false);
   }
 
   async function handleCreatedContract(_createdContract: Contract) {
@@ -188,11 +216,6 @@ export function ContractsPageWidget() {
     }
   }
 
-  function handleAddSingleContract() {
-    setIsCreateModalOpen(true);
-    setIsAddMenuOpen(false);
-  }
-
   function handleAddContractsTable() {
     setIsAddMenuOpen(false);
   }
@@ -200,6 +223,11 @@ export function ContractsPageWidget() {
   function handleOpenRenewModal(contract: Contract) {
     setRenewContract(contract);
     setIsRenewModalOpen(true);
+  }
+
+  function handleAddContractForSupplier(supplierId: string) {
+    setPreselectedSupplierId(supplierId);
+    setIsCreateModalOpen(true);
   }
 
   function handleIgnoreExpiringSoon(contractId: string) {
@@ -229,7 +257,10 @@ export function ContractsPageWidget() {
     );
   }
 
-  async function handleRenewContract(values: AmendmentFormValues) {
+  async function handleRenewContract(
+    values: AmendmentFormValues,
+    file: File | null,
+  ) {
     if (!renewContract) return;
 
     try {
@@ -242,6 +273,10 @@ export function ContractsPageWidget() {
         amendment_date: values.date,
         amendment_amount: amountKzt,
       });
+
+      if (file) {
+        await uploadContractFile(renewContract.id, file);
+      }
 
       setIsRenewModalOpen(false);
       setRenewContract(null);
@@ -343,13 +378,18 @@ export function ContractsPageWidget() {
             onAddSingleContract={handleAddSingleContract}
             onRenewContract={handleOpenRenewModal}
             onIgnoreExpiringSoon={handleIgnoreExpiringSoon}
+            onAddContractForSupplier={handleAddContractForSupplier}
           />
         </div>
       </section>
 
       <CreateContractModal
         isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
+        preselectedSupplierId={preselectedSupplierId}
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          setPreselectedSupplierId(null);
+        }}
         onCreated={handleCreatedContract}
       />
 
@@ -376,6 +416,7 @@ export function ContractsPageWidget() {
           setRenewContract(null);
         }}
         onSubmit={handleRenewContract}
+        isSubmitting={isSubmitting}
       />
     </>
   );

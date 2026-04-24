@@ -20,6 +20,7 @@
 
 .modal {
   width: 400px;
+  max-height: 90vh;   
   border-radius: 16px;
   background: #ffffff;
   box-shadow: 0 20px 60px rgba(16, 24, 40, 0.18);
@@ -67,6 +68,10 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px 14px;
+
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .field {
@@ -221,6 +226,8 @@
   align-items: center;
   gap: 12px;
   margin-top: 16px;
+  flex-shrink: 0;
+  padding: 0 14px 14px;
 }
 
 
@@ -228,6 +235,20 @@
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.amendmentButton {
+  width: 100%;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  margin-top: 4px;
 }
 
 .amendmentsSection {

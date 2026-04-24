@@ -55,10 +55,18 @@ export function ContractsTable({
               status === "EXPIRING_SOON" && !contract.ignoredExpiringSoon;
 
             return (
-              <tr
-                key={contract.id}
-                className={`${styles.row} ${isSelected ? styles.selectedRow : ""}`}
-              >
+                <tr
+                  key={contract.id}
+                  className={isSelected ? styles.selectedRow : ""}
+                  onClick={() => onOpenContract(contract)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      onOpenContract(contract);
+                    }
+                  }}
+                >
                 <td className={styles.cell}>
                   <input
                     type="checkbox"

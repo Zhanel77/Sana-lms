@@ -17,9 +17,14 @@ import {
   updateContract,
   uploadContractFile,
 } from "@/infrastructure/api/contracts/contracts-api";
-import { isAPIError } from "@/infrastructure/api/encore/generated/client";
+import { isAPIError, contractsuppliershistory } from "@/infrastructure/api/encore/generated/client";
 import { getContractHistory } from "@/infrastructure/api/contracts/contracts-api";
 import styles from "@/features/contracts/create-contract/ui/create-contract-modal.module.scss";
+import {
+  EditAmendmentModal,
+  type EditableAmendment,
+} from "./edit-amendment";
+import { FileInput } from "@mantine/core";
 
 interface Props {
   contract: Contract;
@@ -57,7 +62,9 @@ function toNumber(value: string) {
   return Number(value.replace(",", "."));
 }
 
-function mapHistoryRecordsToUi(items: any[]): HistoryTableItem[] {
+function mapHistoryRecordsToUi(
+  items: contractsuppliershistory.HistoryRecord[],
+): HistoryTableItem[] {
   return items.map((item, index) => ({
     id: item.history_id ?? `${item.contract_id}-${index}`,
     date: item.changed_at ?? "",
@@ -95,6 +102,10 @@ export function EditContractForm({
   const [isCreateAmendmentOpen, setIsCreateAmendmentOpen] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [localAmendments, setLocalAmendments] = useState(contract.amendments ?? []);
+  const [selectedAmendment, setSelectedAmendment] =
+    useState<EditableAmendment | null>(null);
+  const [isEditAmendmentOpen, setIsEditAmendmentOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -233,17 +244,24 @@ export function EditContractForm({
     }
   }
 
-  async function handleAddAmendment(values: AmendmentFormValues) {
+  async function handleAddAmendment(
+    values: AmendmentFormValues,
+    file: File | null,
+  ): Promise<void> {
     try {
       setIsSubmitting(true);
 
       const amount = Number(values.amount.replace(",", "."));
 
-      const updatedDto = await addAmendment(contract.id, {
+      let updatedDto = await addAmendment(contract.id, {
         amendment_number: values.number.trim(),
         amendment_date: values.date,
         amendment_amount: amount,
       });
+
+      if (file) {
+        updatedDto = await uploadContractFile(contract.id, file);
+      }
 
       const updatedContract = mapContractFromDto(updatedDto, {
         id: contract.supplierId,
@@ -272,11 +290,49 @@ export function EditContractForm({
   }
 
   const total = useMemo(() => {
-    const amendmentTotal =
-      contract.amendments?.reduce((sum, item) => sum + item.amountKzt, 0) ?? 0;
+    const amendmentTotal = localAmendments.reduce(
+      (sum, item) => sum + item.amountKzt,
+      0,
+    );
 
     return contract.amountKzt + amendmentTotal;
-  }, [contract.amountKzt, contract.amendments]);
+  }, [contract.amountKzt, localAmendments]);
+
+  function handleOpenEditAmendment(amendment: EditableAmendment) {
+    setSelectedAmendment(amendment);
+    setIsEditAmendmentOpen(true);
+  }
+
+  function handleCloseEditAmendment() {
+    setSelectedAmendment(null);
+    setIsEditAmendmentOpen(false);
+  }
+
+  function handleSaveLocalAmendment(updatedAmendment: EditableAmendment) {
+    setLocalAmendments((prev) =>
+      prev.map((item) =>
+        item.id === updatedAmendment.id ? updatedAmendment : item,
+      ),
+    );
+
+    setHistory((prev) => [
+      {
+        id: crypto.randomUUID(),
+        date: new Date().toISOString(),
+        user: "Администратор",
+        action: "AMENDMENT_UPDATED_LOCAL",
+        changes: `Локально изменено доп. соглашение ${updatedAmendment.number}`,
+      },
+      ...prev,
+    ]);
+
+    handleCloseEditAmendment();
+  }
+
+  function handleDeleteLocalAmendment(amendmentId: string) {
+    setLocalAmendments((prev) => prev.filter((item) => item.id !== amendmentId));
+    handleCloseEditAmendment();
+  }
 
   return (
     <>
@@ -402,53 +458,63 @@ export function EditContractForm({
           ) : null}
         </div>
 
-        <div className={styles.field}>
-          <label className={styles.label}>Загрузить новый файл договора</label>
+            <div className={styles.field}>
+              <label className={styles.label}>Загрузить файл договора</label>
+              <FileInput
+                placeholder="Выберите файл"
+                accept=".pdf,.png,.jpg,.jpeg"
+                value={form.file}
+                onChange={(file) => {
+                  setForm((prev) => ({
+                    ...prev,
+                    file,
+                    fileName: file ? file.name : "",
+                  }));
+                }}
+                classNames={{
+                  input: styles.fileInput, 
+                }}
+              />
+              {form.fileName && (
+                <div className={styles.filePlaceholder}>
+                  {form.fileName}
+                </div>
+              )}
+            </div>
 
-          <input
-            type="file"
-            className={styles.fileInput}
-            accept=".pdf,.jpg,.jpeg,.png"
-            onChange={(e) => {
-              const file = e.target.files?.[0] ?? null;
-
-              setForm((prev) => ({
-                ...prev,
-                file,
-                fileName: file ? file.name : prev.fileName,
-              }));
-            }}
-            disabled={isSubmitting}
-          />
-
-          <div className={styles.filePlaceholder}>{form.fileName}</div>
-        </div>
 
         <button
           type="button"
-          className={styles.primaryButton}
+          className={styles.amendmentButton}
           onClick={() => setIsCreateAmendmentOpen(true)}
-          disabled={Boolean(contract.amendments?.length) || isSubmitting}
+          disabled={contract.amendments.length >= 1 || isSubmitting}
         >
-          Добавить Доп. Соглашение
+          Добавить доп. соглашение
         </button>
 
-        {contract.amendments?.length ? (
+        {localAmendments.length > 0 ? (
           <div className={styles.amendmentsList}>
-            {contract.amendments.map((item) => (
-              <div key={item.id} className={styles.amendmentCard}>
+            {localAmendments.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={styles.amendmentCard}
+                onClick={() => handleOpenEditAmendment(item)}
+              >
                 <div className={styles.amendmentInfo}>
                   <div className={styles.amendmentTitle}>
                     Доп. соглашение {item.number}
                   </div>
+
                   <div className={styles.amendmentAmount}>
                     {formatMoney(item.amountKzt)}
                   </div>
-                  <div className={styles.filePlaceholder}>
-                    {item.fileName ?? ""}
-                  </div>
+
+                  {item.fileName ? (
+                    <div className={styles.filePlaceholder}>{item.fileName}</div>
+                  ) : null}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         ) : null}
@@ -516,8 +582,16 @@ export function EditContractForm({
         isOpen={isCreateAmendmentOpen}
         title="Добавить доп. соглашение"
         submitText="Добавить"
+        isSubmitting={isSubmitting}
         onClose={() => setIsCreateAmendmentOpen(false)}
         onSubmit={handleAddAmendment}
+      />
+      <EditAmendmentModal
+        isOpen={isEditAmendmentOpen}
+        amendment={selectedAmendment}
+        onClose={handleCloseEditAmendment}
+        onSave={handleSaveLocalAmendment}
+        onDelete={handleDeleteLocalAmendment}
       />
     </>
   );

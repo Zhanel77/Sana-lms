@@ -23,12 +23,14 @@ interface CreateContractModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (contract: Contract) => void | Promise<void>;
+  preselectedSupplierId?: string | null;
 }
 
 export function CreateContractModal({
   isOpen,
   onClose,
   onCreated,
+  preselectedSupplierId,
 }: CreateContractModalProps) {
   const [suppliers, setSuppliers] = useState<SupplierDto[]>([]);
   const [isLoadingSuppliers, setIsLoadingSuppliers] = useState(false);
@@ -161,6 +163,7 @@ export function CreateContractModal({
           ) : (
             <CreateContractForm
               suppliers={suppliers}
+              preselectedSupplierId={preselectedSupplierId}
               onSubmit={handleSubmit}
               onCancel={onClose}
               isSubmitting={isSubmitting}

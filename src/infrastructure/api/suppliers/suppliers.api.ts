@@ -10,7 +10,7 @@ import type { suppliers } from "../encore/generated/client";
 
 export const supplierApi = {
   getList: async (filters?: SupplierFilters): Promise<Supplier[]> => {
-    const response = await getEncoreClient().suppliers.ListSuppliersWithBudget({
+    const response = await getEncoreClient().suppliers.ListSuppliers({
       Search: filters?.name || "",
       Type: filters?.type || "",
       IsActive: filters?.is_active !== undefined ? String(filters.is_active) : "",
@@ -18,8 +18,6 @@ export const supplierApi = {
 
     return response.suppliers.map(mapSupplierDto);
   },
-
-
 
   create: async (data: CreateSupplierInput): Promise<Supplier> => {
     const response = await getEncoreClient().suppliers.CreateSupplier({

@@ -559,13 +559,6 @@ export namespace suppliers {
     }
 
     /**
-     * ListSuppliersWithBudgetResponse — response for supplier list with budget aggregation.
-     */
-    export interface ListSuppliersWithBudgetResponse {
-        suppliers: SupplierWithBudget[]
-    }
-
-    /**
      * Supplier — supplier domain model
      */
     export interface Supplier {
@@ -579,22 +572,6 @@ export namespace suppliers {
     }
 
     export type SupplierType = string
-
-    /**
-     * SupplierWithBudget — supplier with aggregated budget data from contract_suppliers.
-     */
-    export interface SupplierWithBudget {
-        id: string
-        "client_id": string
-        type: SupplierType
-        name: string
-        "bin_or_iin": string
-        "local_content_pct": number
-        "is_active": boolean
-        "budget_total": number
-        "budget_used": number
-        "budget_remaining": number
-    }
 
     /**
      * UpdateSupplierRequest — partial provider update request body.
@@ -651,7 +628,6 @@ export namespace suppliers {
             this.GetSupplier = this.GetSupplier.bind(this)
             this.ImportSuppliers = this.ImportSuppliers.bind(this)
             this.ListSuppliers = this.ListSuppliers.bind(this)
-            this.ListSuppliersWithBudget = this.ListSuppliersWithBudget.bind(this)
             this.UpdateSupplier = this.UpdateSupplier.bind(this)
             this.UploadSuppliers = this.UploadSuppliers.bind(this)
         }
@@ -709,26 +685,6 @@ export namespace suppliers {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/suppliers`, undefined, {query})
             return await resp.json() as ListSuppliersResponse
-        }
-
-        /**
-         * ListSuppliersWithBudget returns active suppliers with aggregated budget totals from contracts.
-         * Optional filters:
-         *   - type: LEGAL | INDIVIDUAL
-         *   - is_active: true | false (defaults to true if omitted)
-         *   - search: case-insensitive substring match on name
-         */
-        public async ListSuppliersWithBudget(params: ListSuppliersParams): Promise<ListSuppliersWithBudgetResponse> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                "is_active": params.IsActive,
-                search:      params.Search,
-                type:        params.Type,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/supplier/budget`, undefined, {query})
-            return await resp.json() as ListSuppliersWithBudgetResponse
         }
 
         /**
