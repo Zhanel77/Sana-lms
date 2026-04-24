@@ -1,59 +1,99 @@
 "use client";
 
-import { Text, Group, Stack, Title } from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
-import { AppModal } from "@/shared/ui/app-modal";
-import { AppButton } from "@/shared/ui/app-button";
+import { Button, Group, Modal, Stack, Text, ThemeIcon } from "@mantine/core";
+import { IconAlertCircle } from "@tabler/icons-react";
+import { semanticColors } from "@/shared/theme/tokens";
 
 interface DeleteSupplierModalProps {
-  opened: boolean;
+  count: number;
+  loading: boolean;
   onClose: () => void;
   onConfirm: () => void;
-  count: number;
-  loading?: boolean;
+  opened: boolean;
 }
 
-export function DeleteSupplierModal({ 
-  opened, 
-  onClose, 
-  onConfirm, 
+export function DeleteSupplierModal({
   count,
-  loading 
+  loading,
+  onClose,
+  onConfirm,
+  opened,
 }: DeleteSupplierModalProps) {
   return (
-    <AppModal
-      opened={opened}
+    <Modal
+      centered
       onClose={onClose}
-      title={
-        <Group gap="sm">
-          <IconAlertTriangle color="var(--mantine-color-red-6)" size={24} />
-          <Title order={4}>Подтверждение удаления</Title>
-        </Group>
-      }
+      opened={opened}
+      size="sm"
+      title={null}
+      withCloseButton={false}
+      overlayProps={{ backgroundOpacity: 0.4, blur: 2 }}
+      styles={{
+        content: { borderRadius: 20, padding: 0 },
+        body: { padding: "32px 28px 28px" },
+      }}
     >
-      <Stack gap="md">
-        <Text size="sm">
-          Вы уверены, что хотите удалить {count === 1 ? "выбранного поставщика" : `выбранных поставщиков (${count})`}? 
-          Это действие нельзя будет отменить.
+      <Stack align="center" gap="md">
+        {/* Используем "error" из твоего mantine-theme.ts */}
+        <ThemeIcon size={56} radius="xl" color="error" variant="light">
+          <IconAlertCircle size={28} />
+        </ThemeIcon>
+
+        <Text
+          style={{
+            fontSize: 20,
+            fontWeight: 700,
+            color: "#1A1A1A",
+            textAlign: "center",
+            lineHeight: 1.3,
+          }}
+        >
+          Вы уверены, что хотите удалить{" "}
+          {count === 1 ? "поставщика" : `${count} поставщиков`}?
         </Text>
 
-        <Group justify="flex-end" mt="md">
-          <AppButton 
-            variant="subtle" 
-            onClick={onClose} 
-            disabled={loading}
+        <Text
+          style={{
+            fontSize: 14,
+            color: semanticColors.textMuted,
+            textAlign: "center",
+            lineHeight: 1.6,
+          }}
+        >
+          Это действие нельзя будет отменить. Мы рекомендуем изменить статус на 
+          «Не активен» вместо полного удаления.
+        </Text>
+
+        <Group w="100%" justify="space-between" mt="sm">
+          <Button
+            onClick={onClose}
+            variant="subtle"
+            style={{
+              color: "#1A1A1A",
+              fontWeight: 500,
+              fontSize: 15,
+              background: "transparent",
+              textDecoration: "underline",
+            }}
           >
             Отмена
-          </AppButton>
-          <AppButton 
-            color="red" 
-            onClick={onConfirm}
+          </Button>
+          <Button
             loading={loading}
+            onClick={onConfirm}
+            color="error"
+            style={{
+              borderRadius: 8,
+              fontWeight: 600,
+              fontSize: 15,
+              paddingLeft: 32,
+              paddingRight: 32,
+            }}
           >
             Удалить
-          </AppButton>
+          </Button>
         </Group>
       </Stack>
-    </AppModal>
+    </Modal>
   );
 }

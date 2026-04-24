@@ -2,12 +2,15 @@
 
 import { useState } from 'react';
 import {
-  Title, Table, Container, Button, Group, Badge, Loader,
-  Center, Text, Checkbox, Stack, Paper, TextInput, Select, rem, Menu, Box
+  Table, Button, Group, Loader, Center, Text, Checkbox, 
+  Stack, TextInput, Select, rem, Menu, Box, Paper, useMantineTheme
 } from '@mantine/core';
 import {
-  IconTrash, IconPlus, IconSearch, IconPointFilled, IconTableImport, IconChevronDown, IconUserPlus
-} from '@tabler/icons-react';
+  IconChevronDown,
+  IconFileSpreadsheet,
+  IconSearch,
+  IconUserPlus,
+} from "@tabler/icons-react";
 import { useSession } from "next-auth/react";
 import { notifications } from "@mantine/notifications";
 import { useDebouncedValue } from '@mantine/hooks';
@@ -22,9 +25,6 @@ import { supplierTypeLabels, SupplierFilters, Supplier, CreateSupplierInput } fr
 import { SupplierFormModal } from '@/features/suppliers/ui/supplier-form-modal';
 import { DeleteSupplierModal } from '@/features/suppliers/ui/delete-supplier-modal';
 import { ImportSuppliersModal } from '@/features/suppliers/ui/import-suppliers-modal';
-import { ACCESS_POLICY } from '@/shared/lib/access-policy';
-import { hasAnyRole } from '@/shared/lib/rbac';
-import { ErrorState } from '@/shared/ui/error-state';
 import { semanticColors } from '@/shared/theme/tokens';
 
 function formatCurrency(value: number): string {
@@ -32,31 +32,26 @@ function formatCurrency(value: number): string {
 }
 
 function getBudgetIndicatorColor(used: number, total: number): string {
-  if (total === 0) return 'var(--mantine-color-gray-2)';
+  if (!total || total === 0) return '#E9ECEF';
+  
   const ratio = used / total;
-  if (ratio <= 1 / 3) return semanticColors.success;
-  if (ratio <= 2 / 3) return semanticColors.warning;
-  return semanticColors.error;
+
+  if (ratio > 0.7) return semanticColors.error;   // >2/3 — красный
+  if (ratio > 0.4) return semanticColors.warning; // 1/3-2/3 — желтый
+  return semanticColors.success;                  // <1/3 — зеленый
 }
 
 export function SuppliersPageWidget() {
-  const { data: session, status } = useSession();
+  const theme = useMantineTheme();
+  const { status } = useSession();
   const [selection, setSelection] = useState<string[]>([]);
-
-  const [filters, setFilters] = useState<SupplierFilters>({
-    name: '',
-    type: undefined,
-    is_active: undefined,
-  });
-
+  const [filters, setFilters] = useState<SupplierFilters>({ name: '', type: undefined, is_active: undefined });
   const [debouncedSearch] = useDebouncedValue(filters.name, 300);
 
-  const {
-    data: suppliers = [],
-    isLoading,
-    isError,
-    refetch
-  } = useSuppliers({ ...filters, name: debouncedSearch });
+  const { data: suppliers = [], isLoading, isError, refetch } = useSuppliers({ 
+    ...filters, 
+    name: debouncedSearch,
+  });
 
   const createMutation = useCreateSupplier();
   const updateMutation = useUpdateSupplier();
@@ -67,231 +62,310 @@ export function SuppliersPageWidget() {
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  const toggleRow = (id: string) => setSelection((curr) => curr.includes(id) ? curr.filter((i) => i !== id) : [...curr, id]);
+  const toggleAll = () => setSelection((curr) => curr.length === suppliers.length ? [] : suppliers.map((s) => s.id));
+
   const handleFormSubmit = (values: CreateSupplierInput) => {
-    if (editingSupplier) {
-      updateMutation.mutate(
-        { id: editingSupplier.id, input: values },
-        {
-          onSuccess: () => {
-            notifications.show({ color: 'green', message: 'Данные обновлены' });
-            setEditingSupplier(null);
-          },
-        }
-      );
-    } else {
-      createMutation.mutate(values, {
-        onSuccess: () => {
-          notifications.show({ color: 'green', message: 'Поставщик успешно добавлен' });
-          setCreateOpened(false);
-        },
-      });
-    }
-  };
+    const mutation = editingSupplier ? updateMutation : createMutation;
+    const payload = editingSupplier ? { id: editingSupplier.id, input: values } : values;
 
-  const handleDelete = () => {
-    const activeIdsToDelete = suppliers
-      .filter((s) => selection.includes(s.id) && s.is_active)
-      .map((s) => s.id);
-
-    if (activeIdsToDelete.length === 0) return;
-
-    deleteMutation.mutate(activeIdsToDelete, {
+    mutation.mutate(payload as any, {
       onSuccess: () => {
-        notifications.show({ color: 'green', message: 'Удаление выполнено' });
-        setSelection([]);
-        setShowDeleteConfirm(false);
+        notifications.show({ color: 'green', message: editingSupplier ? 'Данные обновлены' : 'Поставщик добавлен' });
+        setEditingSupplier(null);
+        setCreateOpened(false);
+      },
+      onError: (error: any) => {
+        if (error.code === 'already_exists' || error.message?.includes('already exists')) {
+          notifications.show({
+            title: 'Ошибка',
+            message: 'Поставщик с таким БИН/ИИН уже зарегистрирован в системе',
+            color: 'red',
+          });
+        } else {
+          notifications.show({
+            title: 'Ошибка',
+            message: 'Не удалось сохранить данные. Попробуйте позже.',
+            color: 'red',
+          });
+        }
       }
     });
   };
 
-  const toggleRow = (id: string) =>
-    setSelection((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
-    );
+  const handleDelete = async () => {
+    const idsToDelete = selection; 
+    if (idsToDelete.length === 0) return;
 
-  const toggleAll = () =>
-    setSelection((current) => (current.length === suppliers.length ? [] : suppliers.map((item) => item.id)));
+    try {
+      await Promise.all(
+        idsToDelete.map((id) => 
+          deleteMutation.mutateAsync([id] as any) 
+        )
+      );
 
-  if (status === "loading") {
-    return <Center py="xl"><Loader color="indigo" /></Center>;
-  }
+      notifications.show({ 
+        color: 'green', 
+        message: idsToDelete.length === 1 ? 'Поставщик удален' : 'Поставщики удалены' 
+      });
+      setSelection([]);
+      setShowDeleteConfirm(false);
+    } catch (error) {
+      notifications.show({ color: 'red', message: 'Ошибка при удалении' });
+    }
+  };
 
-  /*return (
-      <Container size="xl" py="md">
-        <ErrorState
-            title="Доступ запрещён"
-            description="У вас нет прав для просмотра страницы поставщиков."
-        />
-      </Container>
-  );*/
+  if (status === "loading") return <Center py="xl"><Loader color="indigo" /></Center>;
 
-  const hasActiveSelected = suppliers
-    .filter((s) => selection.includes(s.id))
-    .some((s) => s.is_active);
+  const inputStyles = {
+    input: { 
+      height: 30, 
+      fontSize: rem(14), 
+      background: "#FFFFFF",
+      color: semanticColors.textMuted,
+      borderRadius: theme.radius.sm,
+    },
+  };
+
+  const checkboxStyles = {
+    input: { 
+      width: 20, 
+      height: 20, 
+      borderRadius: 2, 
+      border: "1px solid #DEE2E6" 
+    },
+  };
+
+  const handleDeleteFromForm = () => {
+    if (editingSupplier) {
+      setSelection([editingSupplier.id]); 
+      setEditingSupplier(null);
+      setShowDeleteConfirm(true);
+    }
+  };
 
   return (
-    <Container size="xl" py="md">
-      <Stack gap="xl" maw={1200} mx="auto">
-        <Group justify="space-between" align="flex-start">
-          <Stack gap={4}>
-            <Title order={1} fz={24} fw={700} style={{ letterSpacing: rem(-0.5) }}>
-              Поставщики услуг
-            </Title>
-            <Text c="dimmed" fz={16}>Управление внешними контрагентами и их статусами</Text>
-          </Stack>
+    <Box style={{ background: "#F8FAFC", minHeight: "100vh", padding: `54px 64px`, width: '100%' }}>
+      
+      {/* HEADER SECTION */}
+      <Group justify="space-between" align="flex-start" mb={32}>
+        <Stack gap={4}>
+          <Text style={{ fontSize: rem(24), fontWeight: 600, color: "#1A1A1A", lineHeight: "24px", fontFamily: theme.fontFamily }}>
+            Поставщики услуг
+          </Text>
+          <Text style={{ fontSize: rem(16), color: semanticColors.textMuted, lineHeight: "24px", fontFamily: theme.fontFamily }}>
+            Управление поставщиками обучающих услуг и внешними контрагентами.
+          </Text>
+        </Stack>
 
-          <Group gap="xs">
-            <Button
-              variant="light"
-              color="red"
-              radius="sm"
-              disabled={selection.length === 0 || !hasActiveSelected || deleteMutation.isPending}
-              leftSection={<IconTrash size={18} />}
-              onClick={() => setShowDeleteConfirm(true)}
-            >
-              Удалить
-            </Button>
+        <Group gap={12}>
+          <Button
+            onClick={() => selection.length > 0 && setShowDeleteConfirm(true)}
+            style={{
+              width: 109, height: 42,
+              background: selection.length > 0 ? semanticColors.error : "#FFF5F5",
+              color: selection.length > 0 ? "#FFFFFF" : semanticColors.error,
+              fontWeight: 600, border: 'none',
+              borderRadius: theme.radius.sm // 10px по теме
+            }}
+          >
+            Удалить
+          </Button>
 
-            <Menu shadow="md" width={240} position="bottom-end">
-              <Menu.Target>
-                <Button variant="filled" color="indigo" radius="sm" leftSection={<IconPlus size={18} />} rightSection={<IconChevronDown size={14} />}>
-                  Добавить
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item leftSection={<IconUserPlus size={16} />} onClick={() => setCreateOpened(true)}>
-                  Одного поставщика
-                </Menu.Item>
-                <Menu.Item leftSection={<IconTableImport size={16} />} onClick={() => setImportOpened(true)}>
-                  Импорт (Excel)
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          </Group>
+          <Menu position="bottom-end" shadow="sm">
+            <Menu.Target>
+              <Button
+                rightSection={<IconChevronDown size={16} />}
+                style={{ 
+                  width: 138, height: 42, 
+                  background: semanticColors.primary, 
+                  fontWeight: 600,
+                  borderRadius: theme.radius.sm 
+                }}
+              >
+                Добавить
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item leftSection={<IconUserPlus size={16} />} onClick={() => setCreateOpened(true)}>одного поставщика</Menu.Item>
+              <Menu.Item leftSection={<IconFileSpreadsheet size={16} />} onClick={() => setImportOpened(true)}>таблицу поставщиков</Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
         </Group>
+      </Group>
 
-        <Group grow align="flex-end" gap="md">
+      {/* ОСНОВНОЙ БЛОК: Paper radius md (16px) по Figma */}
+      <Paper withBorder radius="md" p={0} style={{ overflow: "hidden", background: "#FFFFFF" }}>
+        
+        {/* ФИЛЬТРЫ */}
+        <Group gap={12} p="20px 24px">
           <TextInput
-            placeholder="Поиск по названию"
-            radius="sm"
-            leftSection={<IconSearch size={16} />}
+            rightSection={<IconSearch size={12} color={semanticColors.textMuted} />}
+            placeholder="Поиск"
             value={filters.name}
             onChange={(e) => setFilters({ ...filters, name: e.currentTarget.value })}
+            style={{ width: 372 }}
+            styles={inputStyles}
           />
           <Select
-            placeholder="Выберите тип"
-            radius="sm"
-            data={[{ value: 'LEGAL', label: 'Юр. лицо' }, { value: 'INDIVIDUAL', label: 'Физ. лицо' }]}
-            value={filters.type}
-            onChange={(val) => setFilters({ ...filters, type: val as any })}
-            clearable
+            data={[{ value: 'ALL', label: 'Все типы' }, { value: 'LEGAL', label: 'Юр. лицо' }, { value: 'INDIVIDUAL', label: 'Физ. лицо' }]}
+            value={filters.type || 'ALL'}
+            onChange={(v) => setFilters({ ...filters, type: v === 'ALL' ? undefined : (v as any) })}
+            style={{ width: 200 }}
+            styles={inputStyles}
           />
           <Select
-            placeholder="Статус"
-            radius="sm"
-            data={[{ value: 'true', label: 'Активен' }, { value: 'false', label: 'Не активен' }]}
-            value={filters.is_active === undefined ? null : String(filters.is_active)}
-            onChange={(val) => setFilters({ ...filters, is_active: val ? val === 'true' : undefined })}
-            clearable
+            data={[{ value: 'ALL', label: 'Все статусы' }, { value: 'true', label: 'Активен' }, { value: 'false', label: 'Не активен' }]}
+            value={filters.is_active === undefined ? 'ALL' : String(filters.is_active)}
+            onChange={(v) => setFilters({ ...filters, is_active: v === 'ALL' ? undefined : v === 'true' })}
+            style={{ width: 200 }}
+            styles={inputStyles}
           />
         </Group>
 
-        <Paper withBorder radius="sm" p={0}>
-          <Table verticalSpacing="md" horizontalSpacing="lg" highlightOnHover>
-            <Table.Thead>
+        {/* ТАБЛИЦА */}
+        <Box style={{ overflowX: 'auto' }}>
+          <Table horizontalSpacing="lg" highlightOnHover style={{ width: '100%', minWidth: 1050 }}>
+            <Table.Thead style={{ borderBottom: `1.5px solid #F1F5F9` }}>
               <Table.Tr>
-                <Table.Th style={{ width: 50 }}><Checkbox checked={selection.length === suppliers.length && suppliers.length > 0} onChange={toggleAll} /></Table.Th>
-                <Table.Th>Название</Table.Th>
-                <Table.Th>Тип</Table.Th>
-                <Table.Th>БИН/ИИН</Table.Th>
-                <Table.Th w={250}>Усвоенный бюджет</Table.Th>
-                <Table.Th>Процент МС</Table.Th>
-                <Table.Th>Статус</Table.Th>
+                <Table.Th style={{ width: 60 }}>
+                  <Checkbox 
+                    checked={selection.length === suppliers.length && suppliers.length > 0} 
+                    onChange={toggleAll}
+                    styles={checkboxStyles}
+                  />
+                </Table.Th>
+                {['Название', 'Тип', 'БИН/ИИН', 'Усвоенный бюджет', 'Процент МС', 'Статус'].map((head) => (
+                  <Table.Th key={head} style={{ 
+                    color: semanticColors.textMuted, 
+                    fontFamily: 'Inter, sans-serif',
+                    fontSize: rem(14), 
+                    fontWeight: 700 
+                  }}>
+                    {head}
+                  </Table.Th>
+                ))}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {isLoading ? (
-                <Table.Tr><Table.Td colSpan={7}><Center py="xl"><Loader size="sm" /></Center></Table.Td></Table.Tr>
-              ) : isError ? (
-                <Table.Tr><Table.Td colSpan={7}><Text ta="center" py="xl" c="red">Ошибка загрузки данных</Text></Table.Td></Table.Tr>
-              ) : (
-                suppliers.map((item) => (
-                  <Table.Tr key={item.id} onClick={() => setEditingSupplier(item)} style={{ cursor: 'pointer' }}>
-                    <Table.Td onClick={(e) => e.stopPropagation()}>
-                      <Checkbox checked={selection.includes(item.id)} onChange={() => toggleRow(item.id)} />
-                    </Table.Td>
-                    <Table.Td fw={500}>{item.name}</Table.Td>
-                    <Table.Td>{supplierTypeLabels[item.type] || item.type}</Table.Td>
-                    <Table.Td>{item.bin_or_iin || "—"}</Table.Td>
-                    <Table.Td>
-                      <Stack gap={4} w="100%">
-                        <Group justify="space-between" wrap="nowrap">
-                          <Text size="xs" fw={500}>{formatCurrency(item.budget_used ?? 0)}</Text>
-                          <Text size="xs" fw={500}>{formatCurrency(item.budget_total ?? 0)}</Text>
-                        </Group>
-                        <Box h={6} w="100%" bg="var(--mantine-color-gray-1)" pos="relative" style={{ borderRadius: '4px', overflow: 'hidden' }}>
-                          <Box
-                            h="100%" pos="absolute" left={0} top={0}
-                            w={`${Math.min(((item.budget_used ?? 0) / (item.budget_total ?? 1)) * 100, 100)}%`}
-                            bg={getBudgetIndicatorColor(item.budget_used ?? 0, item.budget_total ?? 0)}
-                            style={{ transition: 'width 0.3s ease' }}
-                          />
-                        </Box>
-                      </Stack>
-                    </Table.Td>
-                    <Table.Td>{item.local_content_pct}%</Table.Td>
-                    <Table.Td>
-                      <Badge
-                        variant="outline"
-                        color="gray.4"
-                        radius="xl"
-                        h={32}
-                        px="md"
-                        styles={{
-                          root: { borderWidth: '1px', color: '#212529', fontSize: '11px', fontWeight: 700 },
-                          section: { marginRight: 8 }
+              {suppliers.map((item) => (
+                <Table.Tr 
+                  key={item.id} 
+                  onClick={() => setEditingSupplier(item)} 
+                  style={{ cursor: 'pointer', height: item.name.length > 30 ? 59 : 37 }}
+                >
+                  <Table.Td onClick={(e) => e.stopPropagation()}>
+                    <Checkbox checked={selection.includes(item.id)} onChange={() => toggleRow(item.id)} styles={checkboxStyles} />
+                  </Table.Td>
+                  <Table.Td 
+                    style={{ 
+                      fontFamily: theme.fontFamily, 
+                      fontSize: rem(14), 
+                      color: "#000",
+                      maxWidth: rem(300),
+                      lineHeight: "1.2",
+                      paddingTop: rem(8),
+                      paddingBottom: rem(8)
+                    }}
+                  >
+                    <Text size="sm" style={{ wordWrap: 'break-word', whiteSpace: 'normal' }}>
+                      {item.name}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td style={{ fontFamily: theme.fontFamily, fontSize: rem(14), color: "#000" }}>{supplierTypeLabels[item.type] || item.type}</Table.Td>
+                  <Table.Td style={{ fontFamily: theme.fontFamily, fontSize: rem(14), color: "#000" }}>{item.bin_or_iin || "—"}</Table.Td>
+                  
+                  <Table.Td>
+                    <Stack gap={4}>
+                      <Group justify="space-between" wrap="nowrap">
+                        <Text style={{ fontFamily: theme.fontFamily, fontSize: rem(14), color: "#000" }}>
+                          {formatCurrency(item.budget_used ?? 0)}
+                        </Text>
+                        <Text style={{ fontFamily: theme.fontFamily, fontSize: rem(14), color: "#000" }}>
+                          {formatCurrency(item.budget_total ?? 0)}
+                        </Text>
+                      </Group>
+
+                      <Box h={3} bg="#E9ECEF" style={{ borderRadius: 4, overflow: 'hidden' }}>
+                        <Box 
+                          h="100%" 
+                          w={`${(item.budget_total && item.budget_total > 0) 
+                            ? Math.min(((item.budget_used ?? 0) / item.budget_total) * 100, 100) 
+                            : 0}%`}
+                          
+                          bg={getBudgetIndicatorColor(item.budget_used ?? 0, item.budget_total ?? 0)} 
+                          
+                          style={{ transition: 'width 0.3s ease' }}
+                        />
+                      </Box>
+                    </Stack>
+                  </Table.Td>
+
+                  <Table.Td style={{ fontFamily: theme.fontFamily, fontSize: rem(14), color: "#000" }}>{Number(item.local_content_pct || 0).toFixed(2)}</Table.Td>
+                  <Table.Td>
+                    <Box
+                      style={{
+                        width: item.is_active ? 86 : 104,
+                        height: 20,
+                        borderRadius: 8,
+                        border: `1px solid #CBD5E1`,
+                        background: "#FFF",
+                        display: 'flex',
+                        alignItems: 'center',
+                        padding: '0 8px',
+                      }}
+                    >
+                      <Box
+                        style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: "50%",
+                          background: item.is_active ? semanticColors.success : semanticColors.error,
+                          marginRight: 6,
+                          flexShrink: 0,
                         }}
-                        leftSection={<IconPointFilled size={14} color={item.is_active ? semanticColors.success : semanticColors.error} />}
+                      />
+
+                      <Text
+                        style={{
+                          fontSize: rem(11),
+                          fontWeight: 700,
+                          color: "#1A1A1A",
+                          fontFamily: theme.fontFamily,
+                          lineHeight: "18px",
+                          height: "100%",
+                          display: 'flex',
+                          alignItems: 'center', 
+                          whiteSpace: 'nowrap',
+                          marginTop: rem(-0.5), 
+                        }}
                       >
-                        {item.is_active ? 'Активен' : 'Не активен'}
-                      </Badge>
-                    </Table.Td>
-                  </Table.Tr>
-                ))
-              )}
+                        {item.is_active ? 'АКТИВЕН' : 'НЕ АКТИВЕН'}
+                      </Text>
+                    </Box>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
             </Table.Tbody>
           </Table>
-        </Paper>
-      </Stack>
+        </Box>
+      </Paper>
 
-      <SupplierFormModal
-        mode={editingSupplier ? "edit" : "create"}
-        opened={createOpened || !!editingSupplier}
-        initialValue={editingSupplier ?? undefined}
-        onClose={() => { setCreateOpened(false); setEditingSupplier(null); }}
-        onSubmit={handleFormSubmit}
-        loading={createMutation.isPending || updateMutation.isPending}
-        onDelete={editingSupplier?.is_active ? () => {
-          const id = editingSupplier.id;
-          setEditingSupplier(null);
-          setSelection([id]);
-          setShowDeleteConfirm(true);
-        } : undefined}
+      {/* Модалки */}
+      <SupplierFormModal 
+        mode={editingSupplier ? "edit" : "create"} 
+        opened={createOpened || !!editingSupplier} 
+        initialValue={editingSupplier ?? undefined} 
+        onClose={() => { 
+          setCreateOpened(false); 
+          setEditingSupplier(null); 
+        }} 
+        onSubmit={handleFormSubmit} 
+        onDelete={handleDeleteFromForm}
+        loading={createMutation.isPending || updateMutation.isPending} 
       />
-
-      <DeleteSupplierModal
-        count={selection.length}
-        opened={showDeleteConfirm}
-        onClose={() => setShowDeleteConfirm(false)}
-        onConfirm={handleDelete}
-        loading={deleteMutation.isPending}
-      />
-
-      <ImportSuppliersModal
-        opened={importOpened}
-        onClose={() => setImportOpened(false)}
-        onRefresh={() => refetch()}
-      />
-    </Container>
+      <DeleteSupplierModal count={selection.length} opened={showDeleteConfirm} onClose={() => setShowDeleteConfirm(false)} onConfirm={handleDelete} loading={deleteMutation.isPending} />
+      <ImportSuppliersModal opened={importOpened} onClose={() => setImportOpened(false)} onRefresh={() => refetch()} />
+    </Box>
   );
 }
