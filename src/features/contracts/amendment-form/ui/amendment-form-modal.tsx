@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FileInput } from "@mantine/core";
 import styles from "@/features/contracts/create-contract/ui/create-contract-modal.module.scss";
 import type { Contract } from "@/entities/contract/model/contract.types";
 
@@ -17,8 +18,12 @@ interface AmendmentModalProps {
   contract?: Contract | null;
   title?: string;
   submitText?: string;
+  isSubmitting: boolean;
   onClose: () => void;
-  onSubmit: (values: AmendmentFormValues) => void | Promise<void>;
+  onSubmit: (
+    values: AmendmentFormValues,
+    file: File | null,
+  ) => void | Promise<void>;
 }
 
 const initialState: AmendmentFormValues = {
@@ -29,22 +34,26 @@ const initialState: AmendmentFormValues = {
   file: null,
 };
 
+
 export function AmendmentModal({
   isOpen,
-  contract,
   title,
   submitText,
   onClose,
   onSubmit,
+  isSubmitting,
 }: AmendmentModalProps) {
   const [form, setForm] = useState<AmendmentFormValues>(initialState);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [file, setFile] = useState<File | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+
+    queueMicrotask(() => {
       setForm(initialState);
       setErrors({});
-    }
+    });
   }, [isOpen]);
 
   function sanitizeDecimalInput(value: string) {
@@ -89,7 +98,7 @@ export function AmendmentModal({
       return;
     }
 
-    onSubmit(form);
+    onSubmit(form, file);
   }
 
   if (!isOpen) {
@@ -173,25 +182,26 @@ export function AmendmentModal({
             </div>
 
             <div className={styles.field}>
-              <label className={styles.label}>Загрузить файл договора</label>
+              <label className={styles.label}>Загрузить файл доп. соглашения</label>
+              <FileInput
+                placeholder="Выберите файл"
+                accept=".pdf,.png,.jpg,.jpeg"
+                value={file}
+                onChange={(selectedFile) => {
+                  setFile(selectedFile);
 
-              <input
-                type="file"
-                className={styles.fileInput}
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-
-                  setForm((prev) => ({
-                    ...prev,
-                    file,
-                    fileName: file ? file.name : "",
-                  }));
+                  setErrors((prev) => {
+                    if (!prev.file) return prev;
+                    const next = { ...prev };
+                    delete next.file;
+                    return next;
+                  });
                 }}
+                disabled={isSubmitting}
+                error={errors.file}
+                radius="8px" 
+                font-size="12px"        
               />
-
-              {form.fileName ? (
-                <div className={styles.filePlaceholder}>{form.fileName}</div>
-              ) : null}
             </div>
 
             <div className={styles.footer}>

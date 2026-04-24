@@ -14,6 +14,7 @@ interface SupplierContractsGroupProps {
   onToggleAllContracts: () => void;
   onOpenContract: (contract: Contract) => void;
   onAddSingleContract: () => void;
+  onAddContractForSupplier: (supplierId: string) => void;
   onRenewContract: (contract: Contract) => void;
   onIgnoreExpiringSoon: (contractId: string) => void;
 }
@@ -25,6 +26,7 @@ export function SupplierContractsGroup({
   onToggleAllContracts,
   onOpenContract,
   onAddSingleContract,
+  onAddContractForSupplier,
   onRenewContract,
   onIgnoreExpiringSoon,
 }: SupplierContractsGroupProps) {
@@ -44,7 +46,7 @@ export function SupplierContractsGroup({
         <button
           type="button"
           className={styles.addButton}
-          onClick={onAddSingleContract}
+          onClick={() => onAddContractForSupplier(group.supplierId)}
           style={{
             minWidth: 84,
             height: 30,

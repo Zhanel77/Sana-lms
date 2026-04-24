@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
+import { FileInput } from "@mantine/core";
 import styles from "@/features/contracts/create-contract/ui/create-contract-modal.module.scss";
 
 export interface EditableAmendment {
@@ -34,29 +35,21 @@ export function EditAmendmentModal({
   onSave,
   onDelete,
 }: EditAmendmentModalProps) {
+  const initialForm = useMemo(
+    () => ({
+      number: amendment?.number ?? "",
+      date: amendment?.date ?? "",
+      amountKzt: amendment?.amountKzt ? String(amendment.amountKzt) : "",
+      fileName: amendment?.fileName ?? "",
+    }),
+    [amendment],
+  );
   const [form, setForm] = useState<EditAmendmentFormState>({
-    number: "",
-    date: "",
-    amountKzt: "",
-    fileName: "",
+    ...initialForm,
     file: null,
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    if (!amendment) return;
-
-    setForm({
-      number: amendment.number,
-      date: amendment.date,
-      amountKzt: amendment.amountKzt ? String(amendment.amountKzt) : "",
-      fileName: amendment.fileName ?? "",
-      file: null,
-    });
-
-    setErrors({});
-  }, [amendment]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -196,24 +189,26 @@ export function EditAmendmentModal({
 
             <div className={styles.field}>
               <label className={styles.label}>Загрузить файл договора</label>
-
-              <input
-                type="file"
-                className={styles.fileInput}
-                onChange={(e) => {
-                  const file = e.target.files?.[0] ?? null;
-
+              <FileInput
+                placeholder="Выберите файл"
+                accept=".pdf,.png,.jpg,.jpeg"
+                value={form.file}
+                onChange={(file) => {
                   setForm((prev) => ({
                     ...prev,
                     file,
                     fileName: file ? file.name : "",
                   }));
                 }}
+                classNames={{
+                  input: styles.fileInput, 
+                }}
               />
-
-              <div className={styles.filePlaceholder}>
-                {form.fileName}
-              </div>
+              {form.fileName && (
+                <div className={styles.filePlaceholder}>
+                  {form.fileName}
+                </div>
+              )}
             </div>
 
             <div className={styles.footer}>

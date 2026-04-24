@@ -16,7 +16,7 @@ export const Local: BaseURL = "http://localhost:4000"
  * Environment returns a BaseURL for calling the cloud environment with the given name.
  */
 export function Environment(name: string): BaseURL {
-    return `https://${name}-32xam.encr.app`
+    return `https://${name}-hv36e.encr.app`
 }
 
 /**
@@ -29,7 +29,7 @@ export function PreviewEnv(pr: number | string): BaseURL {
 const BROWSER = typeof globalThis === "object" && ("window" in globalThis);
 
 /**
- * Client is an API client for the 32xam Encore application.
+ * Client is an API client for the hv36e Encore application.
  */
 export default class Client {
     public readonly clients: clients.ServiceClient
@@ -1046,13 +1046,6 @@ export namespace suppliers {
     }
 
     /**
-     * ListSuppliersWithBudgetResponse — response for supplier list with budget aggregation.
-     */
-    export interface ListSuppliersWithBudgetResponse {
-        suppliers: SupplierWithBudget[]
-    }
-
-    /**
      * Supplier — supplier domain model
      */
     export interface Supplier {
@@ -1066,22 +1059,6 @@ export namespace suppliers {
     }
 
     export type SupplierType = string
-
-    /**
-     * SupplierWithBudget — supplier with aggregated budget data from contract_suppliers.
-     */
-    export interface SupplierWithBudget {
-        id: string
-        "client_id": string
-        type: SupplierType
-        name: string
-        "bin_or_iin": string
-        "local_content_pct": number
-        "is_active": boolean
-        "budget_total": number
-        "budget_used": number
-        "budget_remaining": number
-    }
 
     /**
      * UpdateSupplierRequest — partial provider update request body.
@@ -1138,7 +1115,6 @@ export namespace suppliers {
             this.GetSupplier = this.GetSupplier.bind(this)
             this.ImportSuppliers = this.ImportSuppliers.bind(this)
             this.ListSuppliers = this.ListSuppliers.bind(this)
-            this.ListSuppliersWithBudget = this.ListSuppliersWithBudget.bind(this)
             this.UpdateSupplier = this.UpdateSupplier.bind(this)
             this.UploadSuppliers = this.UploadSuppliers.bind(this)
         }
@@ -1196,26 +1172,6 @@ export namespace suppliers {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/suppliers`, undefined, {query})
             return await resp.json() as ListSuppliersResponse
-        }
-
-        /**
-         * ListSuppliersWithBudget returns active suppliers with aggregated budget totals from contracts.
-         * Optional filters:
-         *   - type: LEGAL | INDIVIDUAL
-         *   - is_active: true | false (defaults to true if omitted)
-         *   - search: case-insensitive substring match on name
-         */
-        public async ListSuppliersWithBudget(params: ListSuppliersParams): Promise<ListSuppliersWithBudgetResponse> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                "is_active": params.IsActive,
-                search:      params.Search,
-                type:        params.Type,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/supplier/budget`, undefined, {query})
-            return await resp.json() as ListSuppliersWithBudgetResponse
         }
 
         /**
@@ -1643,7 +1599,7 @@ class BaseClient {
         // Add User-Agent header if the script is running in the server
         // because browsers do not allow setting User-Agent headers to requests
         if (!BROWSER) {
-            this.headers["User-Agent"] = "32xam-Generated-TS-Client (Encore/v1.56.6)";
+            this.headers["User-Agent"] = "hv36e-Generated-TS-Client (Encore/v1.56.6)";
         }
 
         this.requestInit = options.requestInit ?? {};

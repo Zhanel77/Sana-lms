@@ -17,6 +17,7 @@
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
@@ -86,6 +87,7 @@
 
 .toolbar {
   background: #fff;
+  flex-wrap: wrap;
   border-radius: 18px;
   padding: 12px 16px;
   box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
@@ -177,12 +179,12 @@
 
 .tableWrap {
   width: 100%;
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .table {
   width: 100%;
-  table-layout: fixed;
+  table-layout: auto;
   border-collapse: collapse;
 }
 
@@ -204,27 +206,27 @@
 }
 
 .colNumber {
-  width: 170px;
+  min-width: 170px;
 }
 
 .colVat {
-  width: 55px;
+  min-width: 55px;
 }
 
 .colAmount {
-  width: 120px;
+  min-width: 120px;
 }
 
 .colExtra {
-  width: 120px;
+  min-width: 120px;
 }
 
 .colSpent {
-  width: 185px;
+  min-width: 185px;
 }
 
 .colStatus {
-  width: 110px;
+  min-width: 110px;
 }
 
 .checkbox {
@@ -270,7 +272,8 @@
 }
 
 .progressTrack {
-  width: 160px;
+  width: 100%;
+  max-width: 160px;
   height: 4px;
   border-radius: 999px;
   background: var(--ink-2);
