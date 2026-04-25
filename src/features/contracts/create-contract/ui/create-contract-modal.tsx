@@ -84,7 +84,7 @@ export function CreateContractModal({
 
       let createdContractDto = await createContract(payload.supplierId, {
         contract_number: payload.contractNumber,
-        vat_flag: payload.vatPercent > 0,
+        vat_flag: payload.vatPercent,
         signed_date: payload.signedAt,
         end_date: payload.endDate,
         amount: payload.amountKzt,

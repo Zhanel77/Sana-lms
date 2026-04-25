@@ -23,7 +23,7 @@ export type Contract = {
 
   number: string;
 
-  vat: boolean;
+  vatPercent: number;
 
   signedDate: string;
   endDate: string | null;

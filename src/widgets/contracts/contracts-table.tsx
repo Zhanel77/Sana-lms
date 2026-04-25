@@ -1,6 +1,7 @@
 import type { Contract } from "@/entities/contract/model/contract.types";
-import { getContractStatus } from "@/entities/contract/lib/get-contract-status";
 import styles from "./contracts-page.module.scss";
+import { useState } from "react";
+import Image from "next/image";
 
 interface ContractsTableProps {
   contracts: Contract[];
@@ -10,6 +11,9 @@ interface ContractsTableProps {
   onOpenContract: (contract: Contract) => void;
   onRenewContract: (contract: Contract) => void;
   onIgnoreExpiringSoon: (contractId: string) => void;
+  onDeleteContract: (contractId: string) => void;
+  onDownloadContractFile: (contract: Contract) => void;
+  onOpenHistory: (contract: Contract) => void;
 }
 
 export function ContractsTable({
@@ -20,10 +24,14 @@ export function ContractsTable({
   onOpenContract,
   onRenewContract,
   onIgnoreExpiringSoon,
+  onDeleteContract,
+  onDownloadContractFile,
+  onOpenHistory,
 }: ContractsTableProps) {
   const allSelected =
     contracts.length > 0 &&
     contracts.every((contract) => selectedContractIds.includes(contract.id));
+  const [openedMenuId, setOpenedMenuId] = useState<string | null>(null);  
 
   return (
     <div className={styles.tableWrap}>
@@ -44,6 +52,7 @@ export function ContractsTable({
             <th className={styles.colExtra}>Доп. бюджет</th>
             <th className={styles.colSpent}>Усвоенный бюджет</th>
             <th className={styles.colStatus}>Статус</th>
+            <th className={styles.headerCell}>Действие</th>
           </tr>
         </thead>
 
@@ -58,7 +67,6 @@ export function ContractsTable({
                 <tr
                   key={contract.id}
                   className={isSelected ? styles.selectedRow : ""}
-                  onClick={() => onOpenContract(contract)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(event) => {
@@ -87,7 +95,7 @@ export function ContractsTable({
                   </button>
                 </td>
 
-                <td className={styles.cell}>{contract.vat ? "С НДС" : "Без НДС"}%</td>
+                <td className={styles.cell}>{contract.vatPercent}%</td>
 
                 <td className={styles.cell}>
                   {formatMoney(getContractTotalAmount(contract))}
@@ -132,6 +140,75 @@ export function ContractsTable({
                           style={actionGhostStyle}
                         >
                           Игнорировать
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </td>
+
+                <td className={styles.actionCell}>
+                  <div className={styles.actionMenuWrapper}>
+                    <button
+                      type="button"
+                      className={styles.dotsButton}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setOpenedMenuId((prev) =>
+                          prev === contract.id ? null : contract.id,
+                        );
+                      }}
+                    >
+                      ⋮
+                    </button>
+
+                    {openedMenuId === contract.id ? (
+                      <div className={styles.actionMenu}>
+                        <button
+                          type="button"
+                          className={styles.actionMenuItem}
+                          onClick={() => {
+                            setOpenedMenuId(null);
+                            onDownloadContractFile(contract);
+                          }}
+                        >
+                          <Image src="/icons/download.png" alt="" width={16} height={16} />
+                          Скачать
+                        </button>
+
+                        <button
+                          type="button"
+                          className={styles.actionMenuItem}
+                          onClick={() => {
+                            setOpenedMenuId(null);
+                            onOpenHistory(contract);
+                          }}
+                        >
+                          <Image src="/icons/history.png" alt="" width={16} height={16} />
+                          История
+                        </button>
+
+                        <button
+                          type="button"
+                          className={styles.actionMenuItem}
+                          onClick={() => {
+                            setOpenedMenuId(null);
+                            onOpenContract(contract);
+                          }}
+                        >
+                          <Image src="/icons/edit.png" alt="" width={16} height={16} />
+                          Редактировать
+                        </button>
+
+                        <button
+                          type="button"
+                          className={styles.actionMenuItemDanger}
+                          onClick={() => {
+                            setOpenedMenuId(null);
+                            onDeleteContract(contract.id);
+                          }}
+                        >
+                          <Image src="/icons/trash.png" alt="" width={16} height={16} />
+                          Удалить
                         </button>
                       </div>
                     ) : null}

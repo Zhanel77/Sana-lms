@@ -199,8 +199,7 @@ export function AmendmentModal({
                 }}
                 disabled={isSubmitting}
                 error={errors.file}
-                radius="8px" 
-                font-size="12px"        
+                radius="8px"         
               />
             </div>
 
