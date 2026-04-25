@@ -2,7 +2,7 @@ const importErrorMessages: Array<[string, string]> = [
   ["bin_or_iin is required", "Заполните колонку БИН/ИИН."],
   ["supplier with this bin_or_iin already exists", "Поставщик с таким БИН/ИИН уже существует в базе."],
   ["duplicate bin_or_iin in file", "БИН/ИИН дублируется внутри файла."],
-  ["invalid bin_or_iin format", "Некорректный формат БИН/ИИН (должно быть 12 цифр)."],
+  ["invalid bin_or_iin format", "Некорректный формат БИН/ИИН."],
   ["name is required", "Укажите наименование поставщика."],
   ["supplier already exists", "Поставщик с таким БИН/ИИН уже зарегистрирован в системе"],
   ["duplicate key value violates unique constraint", "Этот БИН/ИИН уже используется в базе данных"],

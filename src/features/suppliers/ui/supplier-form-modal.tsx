@@ -55,7 +55,6 @@ export function SupplierFormModal({
       name: (v) => (!v.trim() ? "Обязательное поле" : null),
       bin_or_iin: (v) => {
         if (!v) return null;
-        if (v.length !== 12) return "Должно быть 12 цифр";
         return /^\d+$/.test(v) ? null : "Только цифры";
       },
       local_content_pct: (value) => {
@@ -133,7 +132,7 @@ export function SupplierFormModal({
               styles={inputStyles}
               {...form.getInputProps("type")}
             />
-            <AppInput label="ИИН/БИН" placeholder="Введите 12 цифр" styles={inputStyles} {...form.getInputProps("bin_or_iin")} />
+            <AppInput label="ИИН/БИН" placeholder="Введите номер" styles={inputStyles} {...form.getInputProps("bin_or_iin")} />
             
             <NumberInput 
               label="Процент МС" 
