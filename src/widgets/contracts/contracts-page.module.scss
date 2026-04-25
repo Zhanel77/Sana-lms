@@ -151,6 +151,7 @@
 .groupCard {
   background: #fff;
   border-radius: 20px;
+  overflow: visible;
   padding: 14px 16px 12px;
   box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
 }
@@ -179,7 +180,7 @@
 
 .tableWrap {
   width: 100%;
-  overflow-x: auto;
+  overflow: visible;
 }
 
 .table {
@@ -387,6 +388,65 @@
 
 .addMenuItem:hover {
   background: #f2f4f7;
+}
+
+.actionCell {
+  position: relative;
+  width: 80px;
+}
+
+.actionMenuWrapper {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dotsButton {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--color-text-black);
+}
+
+.actionMenu {
+  position: absolute;
+  top: 32px;
+  right: 0;
+  z-index: 999;
+
+  width: 160px;
+  padding: 8px 0;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.16);
+}
+
+.actionMenuItem,
+.actionMenuItemDanger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: transparent;
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--color-text-black);
+}
+
+.actionMenuItem:hover,
+.actionMenuItemDanger:hover {
+  background: #f2f4f7;
+}
+
+.actionMenuItemDanger {
+  color: var(--color-error);
 }
 
 @media (max-width: 900px) {

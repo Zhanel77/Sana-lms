@@ -16,7 +16,7 @@ export function mapContractFromDto(
     supplierId: dto.supplier_id,
     supplierName: supplier?.name ?? "Без названия",
     number: dto.contract_number,
-    vat: dto.vat_flag,
+    vatPercent: dto.vat_flag ?? 0,
     signedDate: dto.signed_date,
     endDate: dto.end_date ?? null,
     amountKzt: dto.amount,

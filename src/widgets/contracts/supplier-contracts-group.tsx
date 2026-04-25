@@ -17,6 +17,9 @@ interface SupplierContractsGroupProps {
   onAddContractForSupplier: (supplierId: string) => void;
   onRenewContract: (contract: Contract) => void;
   onIgnoreExpiringSoon: (contractId: string) => void;
+  onDeleteContract: (contractId: string) => void;
+  onDownloadContractFile: (contract: Contract) => void;
+  onOpenHistory: (contract: Contract) => void;
 }
 
 export function SupplierContractsGroup({
@@ -29,6 +32,9 @@ export function SupplierContractsGroup({
   onAddContractForSupplier,
   onRenewContract,
   onIgnoreExpiringSoon,
+  onDeleteContract,
+  onDownloadContractFile,
+  onOpenHistory,
 }: SupplierContractsGroupProps) {
   return (
     <div className={styles.groupCard}>
@@ -67,6 +73,9 @@ export function SupplierContractsGroup({
         onOpenContract={onOpenContract}
         onRenewContract={onRenewContract}
         onIgnoreExpiringSoon={onIgnoreExpiringSoon}
+        onDeleteContract={onDeleteContract}
+        onDownloadContractFile={onDownloadContractFile}
+        onOpenHistory={onOpenHistory}
       />
     </div>
   );

@@ -17,6 +17,9 @@ interface ContractsListWidgetProps {
   onRenewContract: (contract: Contract) => void;
   onIgnoreExpiringSoon: (contractId: string) => void;
   onAddContractForSupplier: (supplierId: string) => void;
+  onDeleteContract: (contractId: string) => void;
+  onDownloadContractFile: (contract: Contract) => void;
+  onOpenHistory: (contract: Contract) => void;
 }
 
 export function ContractsListWidget({
@@ -29,6 +32,9 @@ export function ContractsListWidget({
   onRenewContract,
   onIgnoreExpiringSoon,
   onAddContractForSupplier,
+  onDeleteContract,
+  onDownloadContractFile,
+  onOpenHistory,
 }: ContractsListWidgetProps) {
   return (
     <div className={styles.groups}>
@@ -44,6 +50,9 @@ export function ContractsListWidget({
           onAddContractForSupplier={onAddContractForSupplier}
           onRenewContract={onRenewContract}
           onIgnoreExpiringSoon={onIgnoreExpiringSoon}
+          onDeleteContract={onDeleteContract}
+          onDownloadContractFile={onDownloadContractFile}
+          onOpenHistory={onOpenHistory}
         />
       ))}
     </div>

@@ -22,6 +22,7 @@ import {
   getContracts,
   getSuppliers,
   uploadContractFile,
+  getContractFileUrl,
 } from "@/infrastructure/api/contracts/contracts-api";
 import {
   isAPIError,
@@ -48,6 +49,7 @@ export function ContractsPageWidget() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [contractToDeleteId, setContractToDeleteId] = useState<string | null>(null);
 
   const addMenuRef = useRef<HTMLDivElement | null>(null);
   const [preselectedSupplierId, setPreselectedSupplierId] = useState<string | null>(null);
@@ -133,6 +135,10 @@ export function ContractsPageWidget() {
     setSelectedContract(contract);
     setIsEditModalOpen(true);
   }
+  function handleOpenDeleteContract(contractId: string) {
+    setContractToDeleteId(contractId);
+    setIsDeleteDialogOpen(true);
+  }
 
   function handleCloseEditModal() {
     setSelectedContract(null);
@@ -164,6 +170,30 @@ export function ContractsPageWidget() {
 
       setSelectedContractIds((prev) => prev.filter((id) => id !== contractId));
       handleCloseEditModal();
+      await refetchContracts();
+    } catch (error) {
+      console.error(error);
+      alert("Не удалось удалить договор");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleConfirmDeleteContract() {
+    if (!contractToDeleteId) return;
+
+    try {
+      setIsSubmitting(true);
+
+      await deleteContract(contractToDeleteId);
+
+      setSelectedContractIds((prev) =>
+        prev.filter((id) => id !== contractToDeleteId),
+      );
+
+      setIsDeleteDialogOpen(false);
+      setContractToDeleteId(null);
+
       await refetchContracts();
     } catch (error) {
       console.error(error);
@@ -229,6 +259,27 @@ export function ContractsPageWidget() {
     setPreselectedSupplierId(supplierId);
     setIsCreateModalOpen(true);
   }
+
+  async function handleDownloadContractFile(contract: Contract) {
+    try {
+      const response = await getContractFileUrl(contract.id);
+      window.open(response.url, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      console.error(error);
+      alert("Не удалось скачать файл договора");
+    }
+  }
+
+  function handleOpenHistory(contract: Contract) {
+    console.log("Открыть историю", contract);
+    alert("Историю изменений позже подключит другой разработчик");
+  }
+
+  async function handleDeleteContract(contractId: string) {
+    await deleteContract(contractId);
+    await refetchContracts();
+  }
+
 
   function handleIgnoreExpiringSoon(contractId: string) {
     setContractGroups((prev) =>
@@ -379,6 +430,9 @@ export function ContractsPageWidget() {
             onRenewContract={handleOpenRenewModal}
             onIgnoreExpiringSoon={handleIgnoreExpiringSoon}
             onAddContractForSupplier={handleAddContractForSupplier}
+            onDeleteContract={handleOpenDeleteContract}
+            onDownloadContractFile={handleDownloadContractFile}
+            onOpenHistory={handleOpenHistory}
           />
         </div>
       </section>
@@ -403,9 +457,12 @@ export function ContractsPageWidget() {
 
       <DeleteContractDialog
         isOpen={isDeleteDialogOpen}
-        count={selectedContractIds.length}
-        onClose={() => setIsDeleteDialogOpen(false)}
-        onConfirm={handleDeleteSelectedContracts}
+        count={1}
+        onClose={() => {
+          setIsDeleteDialogOpen(false);
+          setContractToDeleteId(null);
+        }}
+        onConfirm={handleConfirmDeleteContract}
       />
 
       <AmendmentModal
