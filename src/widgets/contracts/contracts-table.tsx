@@ -50,7 +50,7 @@ export function ContractsTable({
             <th className={styles.colNumber}>Номер</th>
             <th className={styles.colVat}>НДС</th>
             <th className={styles.colAmount}>Сумма договора</th>
-            <th className={styles.colExtra}>Доп. бюджет</th>
+            {/* <th className={styles.colExtra}>Доп. бюджет</th> */}
             <th className={styles.colSpent}>Усвоенный бюджет</th>
             <th className={styles.colStatus}>Статус</th>
             <th className={styles.headerCell}>Действие</th>
@@ -101,11 +101,11 @@ export function ContractsTable({
                   {formatMoney(getContractTotalAmount(contract))}
                 </td>
 
-                <td className={styles.cell}>
+                {/* <td className={styles.cell}>
                   {getContractExtraBudget(contract) === 0
                     ? "-"
                     : formatMoney(getContractExtraBudget(contract))}
-                </td>
+                </td> */}
 
                 <td className={styles.cell}>
                   <div className={styles.progressHeader}>

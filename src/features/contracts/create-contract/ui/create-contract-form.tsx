@@ -398,14 +398,14 @@ export function CreateContractForm({
           />
         </div>
 
-        <button
+        {/* <button
           type="button"
           className={styles.amendmentButton}
           onClick={handleOpenAmendmentModal}
           disabled={amendments.length >= 1 || isSubmitting}
         >
           Добавить доп. соглашение
-        </button>
+        </button> */}
 
         {amendments.length > 0 ? (
           <div className={styles.amendmentsSection}>
@@ -439,7 +439,7 @@ export function CreateContractForm({
         <div className={styles.summary}>
           <div className={styles.summaryText}>
             <span className={styles.summaryTitle}>Сумма договора</span>
-            <span className={styles.summarySubtitle}>С доп. соглашением</span>
+            {/* <span className={styles.summarySubtitle}>С доп. соглашением</span> */}
           </div>
 
           <div className={styles.summaryAmount}>{formatMoney(total)}</div>

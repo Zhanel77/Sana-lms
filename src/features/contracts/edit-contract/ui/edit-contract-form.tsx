@@ -20,10 +20,10 @@ import {
 import { isAPIError, contractsuppliershistory } from "@/infrastructure/api/encore/generated/client";
 import { getContractHistory } from "@/infrastructure/api/contracts/contracts-api";
 import styles from "@/features/contracts/create-contract/ui/create-contract-modal.module.scss";
-import {
-  EditAmendmentModal,
-  type EditableAmendment,
-} from "./edit-amendment";
+// import {
+//   EditAmendmentModal,
+//   type EditableAmendment,
+// } from "./edit-amendment";
 import { FileInput } from "@mantine/core";
 
 interface Props {
@@ -105,13 +105,13 @@ export function EditContractForm({
     contract.history ?? [],
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isCreateAmendmentOpen, setIsCreateAmendmentOpen] = useState(false);
+  // const [isCreateAmendmentOpen, setIsCreateAmendmentOpen] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [localAmendments, setLocalAmendments] = useState(contract.amendments ?? []);
-  const [selectedAmendment, setSelectedAmendment] =
-    useState<EditableAmendment | null>(null);
-  const [isEditAmendmentOpen, setIsEditAmendmentOpen] = useState(false);
+  // const [localAmendments, setLocalAmendments] = useState(contract.amendments ?? []);
+  // const [selectedAmendment, setSelectedAmendment] =
+  //   useState<EditableAmendment | null>(null);
+  // const [isEditAmendmentOpen, setIsEditAmendmentOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -222,6 +222,7 @@ export function EditContractForm({
         vat_flag: toNumber(form.vatPercent),
         signed_date: form.signedAt,
         end_date: form.endDate,
+        amount: toNumber(form.amountKzt),
         amount_currency: form.foreignAmount.trim()
           ? toNumber(form.foreignAmount)
           : 0,
@@ -258,97 +259,101 @@ export function EditContractForm({
     return value.slice(0, 10);
   }
 
-  async function handleAddAmendment(
-    values: AmendmentFormValues,
-    file: File | null,
-  ): Promise<void> {
-    try {
-      setIsSubmitting(true);
+  // async function handleAddAmendment(
+  //   values: AmendmentFormValues,
+  //   file: File | null,
+  // ): Promise<void> {
+  //   try {
+  //     setIsSubmitting(true);
 
-      const amount = Number(values.amount.replace(",", "."));
+  //     const amount = Number(values.amount.replace(",", "."));
 
-      let updatedDto = await addAmendment(contract.id, {
-        amendment_number: values.number.trim(),
-        amendment_date: values.date,
-        amendment_amount: amount,
-      });
+  //     let updatedDto = await addAmendment(contract.id, {
+  //       amendment_number: values.number.trim(),
+  //       amendment_date: values.date,
+  //       amendment_amount: amount,
+  //     });
 
-      if (file) {
-        updatedDto = await uploadContractFile(contract.id, file);
-      }
+  //     if (file) {
+  //       updatedDto = await uploadContractFile(contract.id, file);
+  //     }
 
-      const updatedContract = mapContractFromDto(updatedDto, {
-        id: contract.supplierId,
-        client_id: "",
-        type: "",
-        name: contract.supplierName,
-        bin_or_iin: "",
-        local_content_pct: 0,
-        is_active: true,
-      });
+  //     const updatedContract = mapContractFromDto(updatedDto, {
+  //       id: contract.supplierId,
+  //       client_id: "",
+  //       type: "",
+  //       name: contract.supplierName,
+  //       bin_or_iin: "",
+  //       local_content_pct: 0,
+  //       is_active: true,
+  //     });
 
-      setIsCreateAmendmentOpen(false);
-      await onSuccess(updatedContract);
-    } catch (error) {
-      console.error(error);
+  //     setIsCreateAmendmentOpen(false);
+  //     await onSuccess(updatedContract);
+  //   } catch (error) {
+  //     console.error(error);
 
-      if (isAPIError(error) && error.status === 409) {
-        alert("Для этого договора дополнительное соглашение уже существует");
-        return;
-      }
+  //     if (isAPIError(error) && error.status === 409) {
+  //       alert("Для этого договора дополнительное соглашение уже существует");
+  //       return;
+  //     }
 
-      alert("Не удалось добавить дополнительное соглашение");
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
+  //     alert("Не удалось добавить дополнительное соглашение");
+  //   } finally {
+  //     setIsSubmitting(false);
+  //   }
+  // }
 
   const total = useMemo(() => {
-    const baseAmount = toNumber(form.amountKzt || "0") || 0;
+    return toNumber(form.amountKzt || "0") || 0;
+  }, [form.amountKzt]);
 
-    const amendmentsTotal = localAmendments.reduce(
-      (sum, item) => sum + item.amountKzt,
-      0,
-    );
+  // const total = useMemo(() => {
+  //   const baseAmount = toNumber(form.amountKzt || "0") || 0;
 
-    return baseAmount + amendmentsTotal;
-  }, [form.amountKzt, localAmendments]);
+  //   const amendmentsTotal = localAmendments.reduce(
+  //     (sum, item) => sum + item.amountKzt,
+  //     0,
+  //   );
 
-  function handleOpenEditAmendment(amendment: EditableAmendment) {
-    setSelectedAmendment(amendment);
-    setIsEditAmendmentOpen(true);
-  }
+  //   return baseAmount + amendmentsTotal;
+  // }, [form.amountKzt, localAmendments]);
 
-  function handleCloseEditAmendment() {
-    setSelectedAmendment(null);
-    setIsEditAmendmentOpen(false);
-  }
+  // function handleOpenEditAmendment(amendment: EditableAmendment) {
+  //   setSelectedAmendment(amendment);
+  //   setIsEditAmendmentOpen(true);
+  // }
 
-  function handleSaveLocalAmendment(updatedAmendment: EditableAmendment) {
-    setLocalAmendments((prev) =>
-      prev.map((item) =>
-        item.id === updatedAmendment.id ? updatedAmendment : item,
-      ),
-    );
+  // function handleCloseEditAmendment() {
+  //   setSelectedAmendment(null);
+  //   setIsEditAmendmentOpen(false);
+  // }
 
-    setHistory((prev) => [
-      {
-        id: crypto.randomUUID(),
-        date: new Date().toISOString(),
-        user: "Администратор",
-        action: "AMENDMENT_UPDATED_LOCAL",
-        changes: `Локально изменено доп. соглашение ${updatedAmendment.number}`,
-      },
-      ...prev,
-    ]);
+  // function handleSaveLocalAmendment(updatedAmendment: EditableAmendment) {
+  //   setLocalAmendments((prev) =>
+  //     prev.map((item) =>
+  //       item.id === updatedAmendment.id ? updatedAmendment : item,
+  //     ),
+  //   );
 
-    handleCloseEditAmendment();
-  }
+  //   setHistory((prev) => [
+  //     {
+  //       id: crypto.randomUUID(),
+  //       date: new Date().toISOString(),
+  //       user: "Администратор",
+  //       action: "AMENDMENT_UPDATED_LOCAL",
+  //       changes: `Локально изменено доп. соглашение ${updatedAmendment.number}`,
+  //     },
+  //     ...prev,
+  //   ]);
 
-  function handleDeleteLocalAmendment(amendmentId: string) {
-    setLocalAmendments((prev) => prev.filter((item) => item.id !== amendmentId));
-    handleCloseEditAmendment();
-  }
+  //   handleCloseEditAmendment();
+  // }
+
+  // function handleDeleteLocalAmendment(amendmentId: string) {
+  //   setLocalAmendments((prev) => prev.filter((item) => item.id !== amendmentId));
+  //   handleCloseEditAmendment();
+  // }
 
   return (
     <>
@@ -484,18 +489,16 @@ export function EditContractForm({
                 </div>
               )}
             </div>
-
-
-        <button
+        {/* <button
           type="button"
           className={styles.amendmentButton}
           onClick={() => setIsCreateAmendmentOpen(true)}
           disabled={contract.amendments.length >= 1 || isSubmitting}
         >
           Добавить доп. соглашение
-        </button>
+        </button> */}
 
-        {localAmendments.length > 0 ? (
+        {/* {localAmendments.length > 0 ? (
           <div className={styles.amendmentsList}>
             {localAmendments.map((item) => (
               <button
@@ -520,14 +523,13 @@ export function EditContractForm({
               </button>
             ))}
           </div>
-        ) : null}
+        ) : null} */}
 
         <div className={styles.summary}>
           <div className={styles.summaryText}>
             <span className={styles.summaryTitle}>Сумма договора</span>
-            <span className={styles.summarySubtitle}>С доп. соглашением</span>
+            {/* <span className={styles.summarySubtitle}>С доп. соглашением</span> */}
           </div>
-
           <div className={styles.summaryAmount}>{formatMoney(total)}</div>
         </div>
 
@@ -581,7 +583,7 @@ export function EditContractForm({
         </div>
       </div>
 
-      <AmendmentModal
+      {/* <AmendmentModal
         isOpen={isCreateAmendmentOpen}
         title="Добавить доп. соглашение"
         submitText="Добавить"
@@ -595,7 +597,7 @@ export function EditContractForm({
         onClose={handleCloseEditAmendment}
         onSave={handleSaveLocalAmendment}
         onDelete={handleDeleteLocalAmendment}
-      />
+      /> */}
     </>
   );
 }

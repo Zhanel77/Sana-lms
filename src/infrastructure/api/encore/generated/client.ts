@@ -322,6 +322,7 @@ export namespace contractssuppliers {
         "vat_flag": number
         "signed_date": string
         "end_date": string
+        amount: number
         "amount_currency": number
         currency: string
         "balance_at_year_end": number
