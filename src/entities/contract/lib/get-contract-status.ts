@@ -1,21 +1,20 @@
-import type { ContractStatusFilter } from "@/features/contracts/contract-filters/model/contract-filters.types";
+import type { ContractStatus } from "../model/contract.types";
 
-export function getContractStatus(
-  endDate: string,
-): Exclude<ContractStatusFilter, "ALL"> {
+export function getContractStatus(endDate?: string | null): ContractStatus {
+  if (!endDate) return "ACTIVE";
+
   const today = new Date();
-  const contractEndDate = new Date(endDate);
+  today.setHours(0, 0, 0, 0);
 
-  const diffTime = contractEndDate.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  const end = new Date(endDate);
+  end.setHours(0, 0, 0, 0);
 
-  if (diffDays < 0) {
-    return "EXPIRED";
-  }
+  const diffDays = Math.ceil(
+    (end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+  );
 
-  if (diffDays <= 30) {
-    return "EXPIRING_SOON";
-  }
+  if (diffDays < 0) return "EXPIRED";
+  if (diffDays <= 30) return "EXPIRING_SOON";
 
   return "ACTIVE";
 }

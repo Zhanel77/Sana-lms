@@ -3,6 +3,7 @@ import { notifications } from "@mantine/notifications";
 import styles from "./contracts-page.module.scss";
 import { useState } from "react";
 import Image from "next/image";
+import { getContractStatus } from "@/entities/contract/lib/get-contract-status";
 
 interface ContractsTableProps {
   contracts: Contract[];
@@ -34,6 +35,7 @@ export function ContractsTable({
     contracts.every((contract) => selectedContractIds.includes(contract.id));
   const [openedMenuId, setOpenedMenuId] = useState<string | null>(null);  
 
+
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table}>
@@ -60,7 +62,7 @@ export function ContractsTable({
         <tbody>
           {contracts.map((contract) => {
             const isSelected = selectedContractIds.includes(contract.id);
-            const status = contract.status;
+            const status = getContractStatus(contract.endDate);
             const showExpiringSoon =
               status === "EXPIRING_SOON" && !contract.ignoredExpiringSoon;
 
@@ -127,7 +129,7 @@ export function ContractsTable({
 
                 <td className={styles.cell}>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <StatusPill status={status} showExpiringSoon={showExpiringSoon} />
+                    <StatusPill status={status}/>
 
                     {showExpiringSoon ? (
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -238,10 +240,8 @@ export function ContractsTable({
 
 function StatusPill({
   status,
-  showExpiringSoon,
 }: {
   status: Contract["status"];
-  showExpiringSoon: boolean;
 }) {
   let label = "Активен";
   let dotClass = styles.statusDotActive;
@@ -249,7 +249,7 @@ function StatusPill({
   if (status === "EXPIRED") {
     label = "Истек";
     dotClass = styles.statusDotExpired;
-  } else if (showExpiringSoon) {
+  } else if (status === "EXPIRING_SOON") {
     label = "Истекает скоро";
     dotClass = styles.statusDotExpiring;
   }

@@ -6,6 +6,7 @@ import type {
   Contract,
   SupplierContractsGroup,
 } from "@/entities/contract/model/contract.types";
+import { getContractStatus } from "./get-contract-status";
 
 export function mapContractFromDto(
   dto: contractssuppliers.ContractSupplier,
@@ -22,9 +23,10 @@ export function mapContractFromDto(
     amountKzt: dto.amount,
     amountWithVatKzt: dto.amount_currency,
     currency: dto.currency,
+    status: getContractStatus(dto.end_date),
     balanceAtYearEnd: dto.balance_at_year_end,
-    status: dto.status as Contract["status"],
     fileName: dto.file_name || null,
+    fileUrl: null,
     ignoredExpiringSoon: false,
     amendments:
       dto.amendment_number && dto.amendment_date

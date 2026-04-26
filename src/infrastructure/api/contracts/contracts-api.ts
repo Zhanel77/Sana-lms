@@ -32,10 +32,6 @@ const DEFAULT_LIMIT = 20;
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const ALLOWED_FILE_TYPES = ["application/pdf", "image/png", "image/jpeg"];
 
-/**
- * Go backend expects RFC3339 (time.Time)
- * So we normalize all YYYY-MM-DD → ISO string
- */
 function toRFC3339(date?: string | null): string {
   if (!date) return "";
   return new Date(date).toISOString();

@@ -1,6 +1,7 @@
 import type { Contract } from "@/entities/contract/model/contract.types";
 
 import type { ContractStatusFilter } from "./contract-filters.types";
+import { getContractStatus } from "@/entities/contract/lib/get-contract-status";
 
 export function filterContractsByStatus(
   contracts: Contract[],
@@ -11,6 +12,6 @@ export function filterContractsByStatus(
   }
 
   return contracts.filter((contract) => {
-    return contract.status === status;
+    return getContractStatus(contract.endDate) === status;
   });
 }

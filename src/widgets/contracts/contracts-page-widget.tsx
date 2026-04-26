@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { mapContractsToGroups } from "@/entities/contract/lib/map-contract-from-dto";
 import { showSuccess, showError } from "@/shared/lib/notifications";
+import { Modal } from "@mantine/core";
+import { ContractsImport } from "@/widgets/contracts-import/ui/contracts-import";
+import { useRouter } from "next/navigation";
 import type {
   Contract,
   ContractHistoryItem,
@@ -50,8 +53,9 @@ export function ContractsPageWidget() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [contractToDeleteId, setContractToDeleteId] = useState<string | null>(null);
 
+  const [isContractsImportOpen, setIsContractsImportOpen] = useState(false);
+  const router = useRouter();
   const addMenuRef = useRef<HTMLDivElement | null>(null);
   const [preselectedSupplierId, setPreselectedSupplierId] = useState<string | null>(null);
 
@@ -137,7 +141,6 @@ export function ContractsPageWidget() {
     setIsEditModalOpen(true);
   }
   function handleOpenDeleteContract(contractId: string) {
-    setContractToDeleteId(contractId);
     setIsDeleteDialogOpen(true);
   }
 
@@ -212,29 +215,29 @@ export function ContractsPageWidget() {
     }
   }
 
-  async function handleConfirmDeleteContract() {
-    if (!contractToDeleteId) return;
+  // async function handleConfirmDeleteContract() {
+  //   if (!contractToDeleteId) return;
 
-    try {
-      setIsSubmitting(true);
+  //   try {
+  //     setIsSubmitting(true);
 
-      await deleteContract(contractToDeleteId);
+  //     await deleteContract(contractToDeleteId);
 
-      setSelectedContractIds((prev) =>
-        prev.filter((id) => id !== contractToDeleteId),
-      );
+  //     setSelectedContractIds((prev) =>
+  //       prev.filter((id) => id !== contractToDeleteId),
+  //     );
 
-      setIsDeleteDialogOpen(false);
-      setContractToDeleteId(null);
+  //     setIsDeleteDialogOpen(false);
+  //     setContractToDeleteId(null);
 
-      await refetchContracts();
-    } catch (error) {
-      console.error(error);
-      showError("Не удалось удалить договор");
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
+  //     await refetchContracts();
+  //   } catch (error) {
+  //     console.error(error);
+  //     showError("Не удалось удалить договор");
+  //   } finally {
+  //     setIsSubmitting(false);
+  //   }
+  // }
 
   function handleToggleContract(contractId: string) {
     setSelectedContractIds((prev) =>
@@ -259,7 +262,8 @@ export function ContractsPageWidget() {
   }
 
   function handleAddContractsTable() {
-    setIsAddMenuOpen(false);
+    setIsAddMenuOpen(false); 
+    router.push("/contracts/import");
   }
 
   function handleOpenRenewModal(contract: Contract) {
@@ -480,7 +484,6 @@ export function ContractsPageWidget() {
         count={1}
         onClose={() => {
           setIsDeleteDialogOpen(false);
-          setContractToDeleteId(null);
         }}
         onConfirm={handleDeleteSelectedContracts}
       />
@@ -495,6 +498,13 @@ export function ContractsPageWidget() {
         onSubmit={handleRenewContract}
         isSubmitting={isSubmitting}
       />
+        <ContractsImport
+          onClose={() => setIsContractsImportOpen(false)}
+          onImported={async () => {
+            setIsContractsImportOpen(false);
+            await refetchContracts();
+          }}
+        />
     </>
   );
 }

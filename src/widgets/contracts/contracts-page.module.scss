@@ -457,6 +457,26 @@
   color: var(--color-error);
 }
 
+.importCard {
+  width: 100%;
+  border: 1px solid var(--ink-2);
+}
+
+.hiddenInput {
+  display: none;
+}
+
+.errorBlock {
+  background: #fff5f5;
+  border: 1px solid #ffa8a8;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.errorItem {
+  line-height: 1.4;
+}
+
 @media (max-width: 900px) {
   .page {
     padding: 16px;
