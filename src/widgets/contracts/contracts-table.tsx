@@ -1,4 +1,5 @@
 import type { Contract } from "@/entities/contract/model/contract.types";
+import { notifications } from "@mantine/notifications";
 import styles from "./contracts-page.module.scss";
 import { useState } from "react";
 import Image from "next/image";
@@ -89,7 +90,6 @@ export function ContractsTable({
                   <button
                     type="button"
                     className={styles.numberLinkButton}
-                    onClick={() => onOpenContract(contract)}
                   >
                     {contract.number}
                   </button>
@@ -108,8 +108,13 @@ export function ContractsTable({
                 </td>
 
                 <td className={styles.cell}>
-                  <div className={styles.progressValue}>
-                    {"-"}
+                  <div className={styles.progressHeader}>
+                    <span>{formatMoney(0)}</span>
+                    <span>
+                      {formatMoney(
+                        getContractTotalAmount(contract) + getContractExtraBudget(contract)
+                      )}
+                    </span>
                   </div>
 
                   <div className={styles.progressTrack}>
@@ -168,6 +173,14 @@ export function ContractsTable({
                           className={styles.actionMenuItem}
                           onClick={() => {
                             setOpenedMenuId(null);
+                            if (!contract.fileName) {
+                              notifications.show({
+                                title: "Ошибка",
+                                message: "Файл договора не был загружен",
+                                color: "red",
+                              });
+                              return;
+                            }
                             onDownloadContractFile(contract);
                           }}
                         >
@@ -255,7 +268,6 @@ function formatMoney(value: number): string {
     maximumFractionDigits: 2,
   }).format(value);
 }
-
 
 function getContractExtraBudget(contract: Contract): number {
   return contract.amendments.reduce((sum, amendment) => {

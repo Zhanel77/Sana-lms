@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { mapContractsToGroups } from "@/entities/contract/lib/map-contract-from-dto";
+import { showSuccess, showError } from "@/shared/lib/notifications";
 import type {
   Contract,
   ContractHistoryItem,
@@ -152,14 +153,46 @@ export function ContractsPageWidget() {
   }
 
   async function handleCreatedContract(_createdContract: Contract) {
-    setIsCreateModalOpen(false);
-    await refetchContracts();
+    try {
+      setIsCreateModalOpen(false);
+
+      showSuccess("Договор успешно создан");
+
+      await refetchContracts();
+    } catch (error) {
+      console.error(error);
+      showError("Ошибка при обновлении списка договоров");
+    }
   }
 
   async function handleUpdatedContract(updatedContract: Contract) {
     setSelectedContract(updatedContract);
     setIsEditModalOpen(false);
     await refetchContracts();
+  }
+
+  async function handleDeleteSelectedContracts() {
+    if (selectedContractIds.length === 0) return;
+
+    try {
+      setIsSubmitting(true);
+
+      await Promise.all(
+        selectedContractIds.map((contractId) => deleteContract(contractId)),
+      );
+
+      setSelectedContractIds([]);
+      setIsDeleteDialogOpen(false);
+
+      showSuccess("Договор успешно удалён");
+
+      await refetchContracts();
+    } catch (error) {
+      console.error(error);
+      showError("Не удалось удалить договор");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   async function handleDeleteSingleContract(contractId: string) {
@@ -173,7 +206,7 @@ export function ContractsPageWidget() {
       await refetchContracts();
     } catch (error) {
       console.error(error);
-      alert("Не удалось удалить договор");
+      showError("Не удалось удалить договор");
     } finally {
       setIsSubmitting(false);
     }
@@ -197,7 +230,7 @@ export function ContractsPageWidget() {
       await refetchContracts();
     } catch (error) {
       console.error(error);
-      alert("Не удалось удалить договор");
+      showError("Не удалось удалить договор");
     } finally {
       setIsSubmitting(false);
     }
@@ -225,27 +258,6 @@ export function ContractsPageWidget() {
     );
   }
 
-  async function handleDeleteSelectedContracts() {
-    if (selectedContractIds.length === 0) return;
-
-    try {
-      setIsSubmitting(true);
-
-      await Promise.all(
-        selectedContractIds.map((contractId) => deleteContract(contractId)),
-      );
-
-      setSelectedContractIds([]);
-      setIsDeleteDialogOpen(false);
-      await refetchContracts();
-    } catch (error) {
-      console.error(error);
-      alert("Не удалось удалить выбранные договоры");
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
   function handleAddContractsTable() {
     setIsAddMenuOpen(false);
   }
@@ -262,24 +274,33 @@ export function ContractsPageWidget() {
 
   async function handleDownloadContractFile(contract: Contract) {
     try {
+      if (!contract.fileName) {
+        showError("Файл договора не был загружен");
+        return;
+      }
+
       const response = await getContractFileUrl(contract.id);
-      window.open(response.url, "_blank", "noopener,noreferrer");
+
+      const link = document.createElement("a");
+      link.href = response.url;
+      link.download = contract.fileName || "contract";
+      link.target = "_blank";
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showSuccess("Файл договора скачивается");
     } catch (error) {
       console.error(error);
-      alert("Не удалось скачать файл договора");
+      showError("Не удалось скачать файл договора");
     }
   }
 
   function handleOpenHistory(contract: Contract) {
     console.log("Открыть историю", contract);
-    alert("Историю изменений позже подключит другой разработчик");
+    showError("Историю изменений позже подключит другой разработчик");
   }
-
-  async function handleDeleteContract(contractId: string) {
-    await deleteContract(contractId);
-    await refetchContracts();
-  }
-
 
   function handleIgnoreExpiringSoon(contractId: string) {
     setContractGroups((prev) =>
@@ -335,13 +356,12 @@ export function ContractsPageWidget() {
       await refetchContracts();
     } catch (error) {
       console.error(error);
-
+      showError("Не удалось добавить дополнительное соглашение");
       if (isAPIError(error) && error.status === 409) {
-        alert("Для этого договора дополнительное соглашение уже существует");
+        showError("Для этого договора дополнительное соглашение уже существует");
         return;
       }
-
-      alert("Не удалось добавить дополнительное соглашение");
+      showError("Не удалось добавить дополнительное соглашение");
     } finally {
       setIsSubmitting(false);
     }
@@ -372,8 +392,8 @@ export function ContractsPageWidget() {
               <button
                 type="button"
                 className={styles.deleteButton}
+                disabled={selectedContractIds.length === 0}
                 onClick={() => setIsDeleteDialogOpen(true)}
-                disabled={selectedContractIds.length === 0 || isSubmitting}
               >
                 Удалить
               </button>
@@ -462,7 +482,7 @@ export function ContractsPageWidget() {
           setIsDeleteDialogOpen(false);
           setContractToDeleteId(null);
         }}
-        onConfirm={handleConfirmDeleteContract}
+        onConfirm={handleDeleteSelectedContracts}
       />
 
       <AmendmentModal

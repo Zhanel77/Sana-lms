@@ -33,17 +33,20 @@ interface Props {
   onSuccess: (contract: Contract) => void | Promise<void>;
 }
 
-interface EditContractFormState {
-  contractNumber: string;
+type EditContractFormState = {
+  supplierId: string;
+  number: string;
   signedAt: string;
   endDate: string;
-  vat: boolean;
-  amountWithVatKzt: string;
-  currency: string;
-  balanceAtYearEnd: string;
-  fileName: string;
+  vatPercent: string;
+
+  amountKzt: string;
+  foreignAmount: string;
+  foreignCurrency: string;
+
   file: File | null;
-}
+  fileName: string;
+};
 
 type HistoryTableItem = ContractHistoryItem;
 
@@ -84,15 +87,18 @@ export function EditContractForm({
   onSuccess,
 }: Props) {
   const [form, setForm] = useState<EditContractFormState>({
-    contractNumber: contract.number,
-    signedAt: contract.signedDate,
-    endDate: contract.endDate ?? "",
-    vat: contract.vat,
-    amountWithVatKzt: String(contract.amountWithVatKzt ?? 0),
-    currency: contract.currency || "KZT",
-    balanceAtYearEnd: String(contract.balanceAtYearEnd ?? 0),
-    fileName: contract.fileName ?? "",
+    supplierId: contract.supplierId,
+    number: contract.number,
+    signedAt: toDateInputValue(contract.signedDate),
+    endDate: toDateInputValue(contract.endDate),
+    vatPercent: String(contract.vatPercent ?? 0),
+
+    amountKzt: String(contract.amountKzt ?? ""),
+    foreignAmount: String(contract.amountWithVatKzt ?? ""),
+    foreignCurrency: contract.currency ?? "KZT",
+
     file: null,
+    fileName: contract.fileName ?? "",
   });
 
   const [history, setHistory] = useState<HistoryTableItem[]>(
@@ -156,8 +162,8 @@ export function EditContractForm({
   function validate() {
     const nextErrors: Record<string, string> = {};
 
-    if (!form.contractNumber.trim()) {
-      nextErrors.contractNumber = "Введите номер договора";
+    if (!form.number.trim()) {
+      nextErrors.number = "Введите номер договора";
     }
 
     if (!form.signedAt.trim()) {
@@ -177,28 +183,28 @@ export function EditContractForm({
       }
     }
 
-    if (!form.amountWithVatKzt.trim()) {
-      nextErrors.amountWithVatKzt = "Введите сумму";
+    if (!form.foreignAmount.trim()) {
+      nextErrors.foreignAmount = "Введите сумму";
     } else {
-      const value = toNumber(form.amountWithVatKzt);
+      const value = toNumber(form.foreignAmount);
 
       if (Number.isNaN(value) || value < 0) {
-        nextErrors.amountWithVatKzt = "Введите корректную сумму";
+        nextErrors.foreignAmount = "Введите корректную сумму";
       }
     }
 
-    if (!form.balanceAtYearEnd.trim()) {
-      nextErrors.balanceAtYearEnd = "Введите остаток на конец года";
+    if (!form.amountKzt.trim()) {
+      nextErrors.amountKzt = "Введите сумму";
     } else {
-      const value = toNumber(form.balanceAtYearEnd);
+      const value = toNumber(form.amountKzt);
 
       if (Number.isNaN(value) || value < 0) {
-        nextErrors.balanceAtYearEnd = "Введите корректную сумму";
+        nextErrors.amountKzt = "Введите корректную сумму";
       }
     }
 
-    if (!form.currency.trim()) {
-      nextErrors.currency = "Укажите валюту";
+    if (!form.foreignCurrency.trim()) {
+      nextErrors.foreignCurrency = "Укажите валюту";
     }
 
     setErrors(nextErrors);
@@ -212,13 +218,15 @@ export function EditContractForm({
       setIsSubmitting(true);
 
       let updatedDto = await updateContract(contract.id, {
-        contract_number: form.contractNumber.trim(),
-        vat_flag: form.vat,
+        contract_number: form.number.trim(),
+        vat_flag: toNumber(form.vatPercent),
         signed_date: form.signedAt,
         end_date: form.endDate,
-        amount_currency: toNumber(form.amountWithVatKzt),
-        currency: form.currency.trim().toUpperCase(),
-        balance_at_year_end: toNumber(form.balanceAtYearEnd),
+        amount_currency: form.foreignAmount.trim()
+          ? toNumber(form.foreignAmount)
+          : 0,
+        currency: form.foreignCurrency.trim() || "KZT",
+        balance_at_year_end: contract.balanceAtYearEnd ?? 0,
       });
 
       if (form.file) {
@@ -235,6 +243,7 @@ export function EditContractForm({
         is_active: true,
       });
 
+
       await onSuccess(updatedContract);
     } catch (error) {
       console.error(error);
@@ -242,6 +251,11 @@ export function EditContractForm({
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function toDateInputValue(value?: string | null) {
+    if (!value) return "";
+    return value.slice(0, 10);
   }
 
   async function handleAddAmendment(
@@ -290,13 +304,15 @@ export function EditContractForm({
   }
 
   const total = useMemo(() => {
-    const amendmentTotal = localAmendments.reduce(
+    const baseAmount = toNumber(form.amountKzt || "0") || 0;
+
+    const amendmentsTotal = localAmendments.reduce(
       (sum, item) => sum + item.amountKzt,
       0,
     );
 
-    return contract.amountKzt + amendmentTotal;
-  }, [contract.amountKzt, localAmendments]);
+    return baseAmount + amendmentsTotal;
+  }, [form.amountKzt, localAmendments]);
 
   function handleOpenEditAmendment(amendment: EditableAmendment) {
     setSelectedAmendment(amendment);
@@ -350,14 +366,14 @@ export function EditContractForm({
         <div className={styles.field}>
           <label className={styles.label}>Номер договора *</label>
           <input
-            className={getFieldClass(errors.contractNumber)}
+            className={getFieldClass(errors.number)}
             placeholder="Номер"
-            value={form.contractNumber}
-            onChange={(e) => handleChange("contractNumber", e.target.value)}
+            value={form.number}
+            onChange={(e) => handleChange("number", e.target.value)}
             disabled={isSubmitting}
           />
-          {errors.contractNumber ? (
-            <span className={styles.errorText}>{errors.contractNumber}</span>
+          {errors.number ? (
+            <span className={styles.errorText}>{errors.number}</span>
           ) : null}
         </div>
 
@@ -389,74 +405,61 @@ export function EditContractForm({
           ) : null}
         </div>
 
-        <div className={styles.field}>
-          <label className={styles.label}>НДС</label>
-          <label
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              fontSize: 14,
-              color: "#344054",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={form.vat}
-              onChange={(e) => handleChange("vat", e.target.checked)}
-              disabled={isSubmitting}
-            />
-            Договор с НДС
-          </label>
-        </div>
+      <div className={styles.field}>
+        <label className={styles.label}>Процент НДС (Нету НДС - 0) *</label>
+        <input
+          className={getFieldClass(errors.vatPercent)}
+          placeholder="Введите процент НДС"
+          value={form.vatPercent}
+          onChange={(e) =>
+            handleChange("vatPercent", sanitizeDecimalInput(e.target.value))
+          }
+          disabled={isSubmitting}
+        />
+      </div>
 
-        <div className={styles.field}>
-          <label className={styles.label}>Сумма в валюте</label>
-          <input
-            type="text"
-            className={getFieldClass(errors.amountWithVatKzt)}
-            placeholder="Введите сумму"
-            value={form.amountWithVatKzt}
-            onChange={(e) =>
-              handleChange("amountWithVatKzt", sanitizeDecimalInput(e.target.value))
-            }
-            disabled={isSubmitting}
-          />
-          {errors.amountWithVatKzt ? (
-            <span className={styles.errorText}>{errors.amountWithVatKzt}</span>
-          ) : null}
-        </div>
+      <div className={styles.field}>
+        <label className={styles.label}>Сумма договора *</label>
+        <input
+          className={getFieldClass(errors.amountKzt)}
+          placeholder="Введите сумму"
+          value={form.amountKzt}
+          onChange={(event) =>
+            handleChange("amountKzt", sanitizeDecimalInput(event.target.value))
+          }
+          disabled={isSubmitting}
+        />
+      </div>
 
-        <div className={styles.field}>
-          <label className={styles.label}>Валюта</label>
-          <input
-            className={getFieldClass(errors.currency)}
-            placeholder="KZT / USD / EUR"
-            value={form.currency}
-            onChange={(e) => handleChange("currency", e.target.value.toUpperCase())}
-            disabled={isSubmitting}
-          />
-          {errors.currency ? (
-            <span className={styles.errorText}>{errors.currency}</span>
-          ) : null}
-        </div>
+      <div className={styles.field}>
+        <label className={styles.label}>
+          Сумма договора в иностранной валюте
+        </label>
+        <input
+          className={getFieldClass(errors.foreignAmount)}
+          placeholder="Введите сумму"
+          value={form.foreignAmount}
+          onChange={(event) =>
+            handleChange("foreignAmount", sanitizeDecimalInput(event.target.value))
+          }
+          disabled={isSubmitting}
+        />
+      </div>
 
-        <div className={styles.field}>
-          <label className={styles.label}>Остаток на конец года</label>
-          <input
-            type="text"
-            className={getFieldClass(errors.balanceAtYearEnd)}
-            placeholder="Введите сумму"
-            value={form.balanceAtYearEnd}
-            onChange={(e) =>
-              handleChange("balanceAtYearEnd", sanitizeDecimalInput(e.target.value))
-            }
-            disabled={isSubmitting}
-          />
-          {errors.balanceAtYearEnd ? (
-            <span className={styles.errorText}>{errors.balanceAtYearEnd}</span>
-          ) : null}
-        </div>
+      <div className={styles.field}>
+        <label className={styles.label}>
+          Введите иностранную валюту (ISO 4217)
+        </label>
+        <input
+          className={styles.input}
+          placeholder="3-х буквенный код валюты"
+          value={form.foreignCurrency}
+          onChange={(event) =>
+            handleChange("foreignCurrency", event.target.value.toUpperCase())
+          }
+          disabled={isSubmitting}
+        />
+      </div>
 
             <div className={styles.field}>
               <label className={styles.label}>Загрузить файл договора</label>

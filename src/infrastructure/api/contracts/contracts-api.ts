@@ -132,23 +132,9 @@ export async function getSuppliers(params?: {
   return response.suppliers;
 }
 
-export async function uploadContractFile(contractId: string, file: File) {
-  validateContractFile(file);
-
-  const client = getEncoreClient();
-  const fileData = await fileToBase64(file);
-
-  const response = await client.contractssuppliers.UploadFile(contractId, {
-    file_name: file.name,
-    file_data: fileData,
-  });
-
-  return response.contract;
-}
 
 export async function getContractFileUrl(contractId: string) {
   const client = getEncoreClient();
-
   return client.contractssuppliers.GetFileURL(contractId);
 }
 
@@ -174,21 +160,25 @@ function fileToBase64(file: File): Promise<string> {
       }
 
       const base64 = result.split(",")[1];
-
-      if (!base64) {
-        reject(new Error("Не удалось преобразовать файл в base64"));
-        return;
-      }
-
       resolve(base64);
     };
 
-    reader.onerror = () => {
-      reject(new Error("Ошибка чтения файла"));
-    };
-
+    reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
+}
+
+export async function uploadContractFile(contractId: string, file: File) {
+  const client = getEncoreClient();
+
+  const fileData = await fileToBase64(file);
+
+  const response = await client.contractssuppliers.UploadFile(contractId, {
+    file_name: file.name,
+    file_data: fileData,
+  });
+
+  return response.contract;
 }
 
 export async function getContractHistory(contractId: string) {

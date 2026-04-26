@@ -36,6 +36,7 @@ export type Contract = {
 
   status: ContractStatus;
 
+  fileUrl: string | null;
   fileName: string | null;
   ignoredExpiringSoon: boolean;
 

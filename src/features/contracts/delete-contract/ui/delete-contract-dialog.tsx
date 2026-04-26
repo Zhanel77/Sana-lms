@@ -96,6 +96,7 @@ export function DeleteContractDialog({
 
               <button
                 type="button"
+                className={styles.confirmButton}
                 onClick={onConfirm}
                 style={{
                   height: 44,

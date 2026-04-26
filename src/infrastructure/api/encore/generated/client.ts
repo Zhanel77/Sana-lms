@@ -16,7 +16,7 @@ export const Local: BaseURL = "http://localhost:4000"
  * Environment returns a BaseURL for calling the cloud environment with the given name.
  */
 export function Environment(name: string): BaseURL {
-    return `https://${name}-2bqra.encr.app`
+    return `https://${name}-hv36e.encr.app`
 }
 
 /**
@@ -29,12 +29,18 @@ export function PreviewEnv(pr: number | string): BaseURL {
 const BROWSER = typeof globalThis === "object" && ("window" in globalThis);
 
 /**
- * Client is an API client for the 2bqra Encore application.
+ * Client is an API client for the hv36e Encore application.
  */
 export default class Client {
+    public readonly clients: clients.ServiceClient
     public readonly contractssuppliers: contractssuppliers.ServiceClient
+    public readonly contractsuppliershistory: contractsuppliershistory.ServiceClient
+    public readonly dzo: dzo.ServiceClient
+    public readonly employees: employees.ServiceClient
     public readonly organizations: organizations.ServiceClient
+    public readonly requests: requests.ServiceClient
     public readonly suppliers: suppliers.ServiceClient
+    public readonly users: users.ServiceClient
     private readonly options: ClientOptions
     private readonly target: string
 
@@ -65,9 +71,15 @@ export default class Client {
         this.target = target
         this.options = options ?? {}
         const base = new BaseClient(this.target, this.options)
+        this.clients = new clients.ServiceClient(base)
         this.contractssuppliers = new contractssuppliers.ServiceClient(base)
+        this.contractsuppliershistory = new contractsuppliershistory.ServiceClient(base)
+        this.dzo = new dzo.ServiceClient(base)
+        this.employees = new employees.ServiceClient(base)
         this.organizations = new organizations.ServiceClient(base)
+        this.requests = new requests.ServiceClient(base)
         this.suppliers = new suppliers.ServiceClient(base)
+        this.users = new users.ServiceClient(base)
     }
 
     /**
@@ -105,6 +117,69 @@ export interface ClientOptions {
      * These tokens will be sent as bearer tokens in the Authorization header.
      */
     auth?: string | AuthDataGenerator
+}
+
+export namespace authhandler {
+    /**
+     * UserRole is a user role in the system.
+     */
+    export type UserRole = string
+}
+
+export namespace clients {
+    export interface Client {
+        id: string
+        name: string
+        domain: string
+        language: string
+        "user_limit": number
+        "is_active": boolean
+        "created_at": string
+    }
+
+    export interface CreateClientRequest {
+        name: string
+        domain: string
+        language: string
+        "user_limit": number
+    }
+
+    export interface GetClientResponse {
+        client: Client
+    }
+
+    export interface ListClientsResponse {
+        clients: Client[]
+        total: number
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.CreateClient = this.CreateClient.bind(this)
+            this.ListClients = this.ListClients.bind(this)
+        }
+
+        /**
+         * CreateClient creates a new company client.
+         */
+        public async CreateClient(params: CreateClientRequest): Promise<GetClientResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/clients`, JSON.stringify(params))
+            return await resp.json() as GetClientResponse
+        }
+
+        /**
+         * ListClients returns all active clients.
+         */
+        public async ListClients(): Promise<ListClientsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/clients`)
+            return await resp.json() as ListClientsResponse
+        }
+    }
 }
 
 export namespace contractssuppliers {
@@ -376,6 +451,421 @@ export namespace contractssuppliers {
     }
 }
 
+export namespace contractsuppliershistory {
+    /**
+     * HistoryRecord is a single audit entry returned by the history endpoint.
+     */
+    export interface HistoryRecord {
+        "history_id": string
+        "contract_id": string
+        "operation_type": OperationType
+        "changed_at": string
+        "changed_by": string
+        snapshot: JSONValue
+        diff: JSONValue
+    }
+
+    /**
+     * ListHistoryResponse is the response for GET /contracts-suppliers/id/:id/history.
+     */
+    export interface ListHistoryResponse {
+        records: HistoryRecord[]
+        total: number
+    }
+
+    /**
+     * OperationType represents the type of mutation that triggered an audit entry.
+     */
+    export type OperationType = string
+
+    /**
+     * ValidateResponse is the response for GET /contracts-suppliers/id/:id/validate.
+     */
+    export interface ValidateResponse {
+        result: ValidationResult
+    }
+
+    /**
+     * ValidationResult holds the outcome of a contract validation check.
+     */
+    export interface ValidationResult {
+        "is_valid": boolean
+        errors: string[]
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.GetHistory = this.GetHistory.bind(this)
+            this.ValidateContract = this.ValidateContract.bind(this)
+        }
+
+        /**
+         * GetHistory returns the audit trail for a contract-supplier, sorted by changed_at DESC.
+         */
+        public async GetHistory(id: string): Promise<ListHistoryResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/contracts-suppliers/id/${encodeURIComponent(id)}/history`)
+            return await resp.json() as ListHistoryResponse
+        }
+
+        /**
+         * ValidateContract validates a contract before it can be used in requests.
+         */
+        public async ValidateContract(id: string): Promise<ValidateResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/contracts-suppliers/id/${encodeURIComponent(id)}/validate`)
+            return await resp.json() as ValidateResponse
+        }
+    }
+}
+
+export namespace dzo {
+    /**
+     * CreateDZORequest is the request body for creating a new DZO.
+     */
+    export interface CreateDZORequest {
+        "client_id": string
+        name: string
+        "short_name": string
+        bin: string
+    }
+
+    /**
+     * DZO represents a subsidiary organization entity.
+     */
+    export interface DZO {
+        id: string
+        "client_id": string
+        name: string
+        "short_name": string
+        bin: string
+        "is_active": boolean
+        "created_at": string
+        "updated_at": string
+        "employees_count": number
+    }
+
+    /**
+     * DeleteDZOResponse is the response for deleting a DZO.
+     */
+    export interface DeleteDZOResponse {
+        message: string
+        "employees_count": number
+    }
+
+    /**
+     * GetDZOResponse is the response for fetching a single DZO.
+     */
+    export interface GetDZOResponse {
+        dzo: DZO
+    }
+
+    /**
+     * ListDZOResponse is the response for listing DZO entities.
+     */
+    export interface ListDZOResponse {
+        dzos: DZO[]
+        total: number
+    }
+
+    /**
+     * UpdateDZORequest is the request body for partially updating a DZO.
+     */
+    export interface UpdateDZORequest {
+        name: string
+        "short_name": string
+        bin: string
+        "is_active": boolean
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.CreateDZO = this.CreateDZO.bind(this)
+            this.DeleteDZO = this.DeleteDZO.bind(this)
+            this.GetDZO = this.GetDZO.bind(this)
+            this.ListDZO = this.ListDZO.bind(this)
+            this.UpdateDZO = this.UpdateDZO.bind(this)
+        }
+
+        /**
+         * CreateDZO creates a new DZO.
+         */
+        public async CreateDZO(params: CreateDZORequest): Promise<GetDZOResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dzo`, JSON.stringify(params))
+            return await resp.json() as GetDZOResponse
+        }
+
+        /**
+         * DeleteDZO soft deletes DZO.
+         */
+        public async DeleteDZO(id: string): Promise<DeleteDZOResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/dzo/${encodeURIComponent(id)}`)
+            return await resp.json() as DeleteDZOResponse
+        }
+
+        /**
+         * GetDZO returns DZO by ID.
+         */
+        public async GetDZO(id: string): Promise<GetDZOResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/dzo/${encodeURIComponent(id)}`)
+            return await resp.json() as GetDZOResponse
+        }
+
+        /**
+         * ListDZO returns all active DZO.
+         */
+        public async ListDZO(): Promise<ListDZOResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/dzo`)
+            return await resp.json() as ListDZOResponse
+        }
+
+        /**
+         * UpdateDZO updates DZO.
+         */
+        public async UpdateDZO(id: string, params: UpdateDZORequest): Promise<GetDZOResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/dzo/${encodeURIComponent(id)}`, JSON.stringify(params))
+            return await resp.json() as GetDZOResponse
+        }
+    }
+}
+
+export namespace employees {
+    /**
+     * CreateEmployeeRequest is the request body for creating a new employee.
+     */
+    export interface CreateEmployeeRequest {
+        "dzo_id": string
+        "full_name": string
+        email: string
+        position: string
+        "short_name": string
+        department: string
+        direction: string
+        "internal_phone": string
+        "birth_date": string
+        "user_id": string
+    }
+
+    /**
+     * DeleteEmployeeResponse is the response for deleting an employee.
+     */
+    export interface DeleteEmployeeResponse {
+        message: string
+    }
+
+    /**
+     * Employee is the domain model representing a row in the employees table.
+     */
+    export interface Employee {
+        id: string
+        "client_id": string
+        "dzo_id": string
+        "dzo_name": string
+        position: string
+        "full_name": string
+        "short_name": string
+        department: string
+        direction: string
+        email: string
+        "internal_phone": string
+        "birth_date": string
+        "is_active": boolean
+        "user_id": string
+    }
+
+    /**
+     * GetEmployeeResponse is the response for fetching a single employee.
+     */
+    export interface GetEmployeeResponse {
+        employee: Employee
+    }
+
+    /**
+     * ImportEmployeesRequest is the request body for importing employees from .xlsx file.
+     */
+    export interface ImportEmployeesRequest {
+        "file_name": string
+        "file_data": string
+        "selected_rows": number[]
+    }
+
+    /**
+     * ImportResponse is the response for employee import.
+     */
+    export interface ImportResponse {
+        "imported_count": number
+        message: string
+    }
+
+    /**
+     * ListEmployeesParams holds optional query parameters for listing employees.
+     */
+    export interface ListEmployeesParams {
+        search: string
+        "dzo_id": string
+    }
+
+    /**
+     * ListEmployeesResponse is the response for listing employees.
+     */
+    export interface ListEmployeesResponse {
+        employees: Employee[]
+        total: number
+    }
+
+    /**
+     * UpdateEmployeeRequest is the request body for partially updating an employee.
+     */
+    export interface UpdateEmployeeRequest {
+        "dzo_id": string
+        "full_name": string
+        email: string
+        position: string
+        "short_name": string
+        department: string
+        direction: string
+        "internal_phone": string
+        "birth_date": string
+        "is_active": boolean
+        "user_id": string
+    }
+
+    /**
+     * UploadEmployeeRow is a parsed preview row returned by the upload endpoint.
+     */
+    export interface UploadEmployeeRow {
+        "row_number": number
+        "dzo_name": string
+        "full_name": string
+        email: string
+        position: string
+        "short_name": string
+        department: string
+        direction: string
+        "internal_phone": string
+        "birth_date": string
+        "user_id": string
+        "is_valid": boolean
+        include: boolean
+        errors: string[]
+    }
+
+    /**
+     * UploadEmployeesRequest is the request body for validating an uploaded employees .xlsx file.
+     */
+    export interface UploadEmployeesRequest {
+        "file_name": string
+        "file_data": string
+    }
+
+    /**
+     * UploadResponse is the response for upload validation.
+     */
+    export interface UploadResponse {
+        "is_valid": boolean
+        "total_rows": number
+        "valid_rows": number
+        "invalid_rows": number
+        errors: string[]
+        rows: UploadEmployeeRow[]
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.CreateEmployee = this.CreateEmployee.bind(this)
+            this.DeleteEmployee = this.DeleteEmployee.bind(this)
+            this.GetEmployee = this.GetEmployee.bind(this)
+            this.ImportEmployees = this.ImportEmployees.bind(this)
+            this.ListEmployees = this.ListEmployees.bind(this)
+            this.PatchEmployee = this.PatchEmployee.bind(this)
+            this.UploadEmployees = this.UploadEmployees.bind(this)
+        }
+
+        /**
+         * CreateEmployee creates a new employee.
+         */
+        public async CreateEmployee(params: CreateEmployeeRequest): Promise<GetEmployeeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/employees/create`, JSON.stringify(params))
+            return await resp.json() as GetEmployeeResponse
+        }
+
+        /**
+         * DeleteEmployee soft-deletes an employee by setting is_deleted=true.
+         */
+        public async DeleteEmployee(id: string): Promise<DeleteEmployeeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/employees/${encodeURIComponent(id)}`)
+            return await resp.json() as DeleteEmployeeResponse
+        }
+
+        /**
+         * GetEmployee returns a single employee by ID.
+         */
+        public async GetEmployee(id: string): Promise<GetEmployeeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/employees/${encodeURIComponent(id)}`)
+            return await resp.json() as GetEmployeeResponse
+        }
+
+        /**
+         * ImportEmployees imports employees from uploaded .xlsx file.
+         */
+        public async ImportEmployees(params: ImportEmployeesRequest): Promise<ImportResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/employees/import`, JSON.stringify(params))
+            return await resp.json() as ImportResponse
+        }
+
+        /**
+         * ListEmployees returns all active employees, with an optional search filter.
+         */
+        public async ListEmployees(params: ListEmployeesParams): Promise<ListEmployeesResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                "dzo_id": params["dzo_id"],
+                search:   params.search,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/employees`, undefined, {query})
+            return await resp.json() as ListEmployeesResponse
+        }
+
+        /**
+         * PatchEmployee partially updates an employee.
+         */
+        public async PatchEmployee(id: string, params: UpdateEmployeeRequest): Promise<GetEmployeeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/employees/${encodeURIComponent(id)}`, JSON.stringify(params))
+            return await resp.json() as GetEmployeeResponse
+        }
+
+        /**
+         * UploadEmployees validates uploaded employees .xlsx file before import.
+         */
+        public async UploadEmployees(params: UploadEmployeesRequest): Promise<UploadResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/employees/upload`, JSON.stringify(params))
+            return await resp.json() as UploadResponse
+        }
+    }
+}
+
 export namespace organizations {
     /**
      * CreateOrgRequest is the request body for creating a new organization.
@@ -494,6 +984,78 @@ export namespace organizations {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/organizations/${encodeURIComponent(id)}`, JSON.stringify(params))
             return await resp.json() as GetOrgResponse
+        }
+    }
+}
+
+export namespace requests {
+    export interface CreateRequestRequest {
+        "entity_id": uuid.UUID
+        "entity_type": string
+    }
+
+    export interface ListRequestsResponse {
+        items: RequestResponse[]
+    }
+
+    export interface RequestResponse {
+        id: uuid.UUID
+        "initiator_id": uuid.UUID
+        "entity_id": uuid.UUID
+        "entity_type": string
+        step: number
+        status: string
+        "created_at": string
+    }
+
+    export interface UpdateRequestStatusRequest {
+        status: string
+    }
+
+    export interface UpdateRequestStepRequest {
+        step: number
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.CreateRequest = this.CreateRequest.bind(this)
+            this.GetRequest = this.GetRequest.bind(this)
+            this.ListRequests = this.ListRequests.bind(this)
+            this.UpdateRequestStatus = this.UpdateRequestStatus.bind(this)
+            this.UpdateRequestStep = this.UpdateRequestStep.bind(this)
+        }
+
+        public async CreateRequest(params: CreateRequestRequest): Promise<RequestResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/requests`, JSON.stringify(params))
+            return await resp.json() as RequestResponse
+        }
+
+        public async GetRequest(id: string): Promise<RequestResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/requests/${encodeURIComponent(id)}`)
+            return await resp.json() as RequestResponse
+        }
+
+        public async ListRequests(): Promise<ListRequestsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/requests`)
+            return await resp.json() as ListRequestsResponse
+        }
+
+        public async UpdateRequestStatus(id: string, params: UpdateRequestStatusRequest): Promise<RequestResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/requests/${encodeURIComponent(id)}/status`, JSON.stringify(params))
+            return await resp.json() as RequestResponse
+        }
+
+        public async UpdateRequestStep(id: string, params: UpdateRequestStepRequest): Promise<RequestResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/requests/${encodeURIComponent(id)}/step`, JSON.stringify(params))
+            return await resp.json() as RequestResponse
         }
     }
 }
@@ -751,6 +1313,190 @@ export namespace suppliers {
     }
 }
 
+export namespace users {
+    /**
+     * AssignRoleRequest is the request body for assigning a role (Flow 3).
+     */
+    export interface AssignRoleRequest {
+        role: authhandler.UserRole
+        "dzo_id": string
+    }
+
+    /**
+     * CreateUserRequest is the request body for creating a new user (SA only).
+     */
+    export interface CreateUserRequest {
+        "keycloak_user_id": string
+        email: string
+        role: authhandler.UserRole
+        "dzo_id": string
+        "client_id": string
+    }
+
+    /**
+     * GetUserResponse is the response for fetching a single user.
+     */
+    export interface GetUserResponse {
+        user: User
+    }
+
+    /**
+     * ListUsersResponse is the response for listing users.
+     */
+    export interface ListUsersResponse {
+        users: User[]
+        total: number
+    }
+
+    /**
+     * MessageResponse is a generic message response.
+     */
+    export interface MessageResponse {
+        message: string
+    }
+
+    /**
+     * RegisterAdminRequest is the request body for registering a new admin (Flow 4).
+     */
+    export interface RegisterAdminRequest {
+        "keycloak_user_id": string
+        email: string
+        "dzo_id": string
+        "client_id": string
+    }
+
+    /**
+     * User is the domain model representing a row in the users table.
+     */
+    export interface User {
+        id: string
+        "keycloak_user_id": string
+        email: string
+        role: authhandler.UserRole
+        "dzo_id": string
+        "client_id": string
+        "is_active": boolean
+        /**
+         * IsOnboarded is false for admins registered via RegisterAdmin who have not yet
+         * logged in for the first time.  It becomes true automatically on first login.
+         * Regular users provisioned via auto-provision start as true.
+         */
+        "is_onboarded": boolean
+
+        "created_at": string
+        "updated_at": string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.AssignRole = this.AssignRole.bind(this)
+            this.BlockUser = this.BlockUser.bind(this)
+            this.CreateUser = this.CreateUser.bind(this)
+            this.GetMe = this.GetMe.bind(this)
+            this.GetUser = this.GetUser.bind(this)
+            this.ListUsers = this.ListUsers.bind(this)
+            this.RegisterAdmin = this.RegisterAdmin.bind(this)
+            this.RemoveRole = this.RemoveRole.bind(this)
+            this.UnblockUser = this.UnblockUser.bind(this)
+        }
+
+        /**
+         * AssignRole assigns a role to a user. SA can assign any role; ADM can assign HR only within own DZO.
+         */
+        public async AssignRole(id: string, params: AssignRoleRequest): Promise<GetUserResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/users/id/${encodeURIComponent(id)}/assign-role`, JSON.stringify(params))
+            return await resp.json() as GetUserResponse
+        }
+
+        /**
+         * BlockUser sets is_active=false. SA and ADM; ADM scoped to own DZO.
+         */
+        public async BlockUser(id: string): Promise<MessageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/users/id/${encodeURIComponent(id)}/block`)
+            return await resp.json() as MessageResponse
+        }
+
+        /**
+         * CreateUser creates a user linked to an existing Keycloak identity. SA only.
+         */
+        public async CreateUser(params: CreateUserRequest): Promise<GetUserResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/users`, JSON.stringify(params))
+            return await resp.json() as GetUserResponse
+        }
+
+        /**
+         * GetMe returns the current user, auto-provisioning as EMP on first login.
+         */
+        public async GetMe(): Promise<GetUserResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/users/me`)
+            return await resp.json() as GetUserResponse
+        }
+
+        /**
+         * GetUser returns a user by internal ID. SA and ADM only; ADM is scoped to own DZO.
+         */
+        public async GetUser(id: string): Promise<GetUserResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/users/id/${encodeURIComponent(id)}`)
+            return await resp.json() as GetUserResponse
+        }
+
+        /**
+         * ListUsers returns active users. SA sees all; ADM sees only their DZO.
+         */
+        public async ListUsers(): Promise<ListUsersResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/users`)
+            return await resp.json() as ListUsersResponse
+        }
+
+        /**
+         * RegisterAdmin pre-creates an admin record (is_active=false, is_onboarded=false).
+         * The record is auto-activated when the admin logs in for the first time. SA only.
+         */
+        public async RegisterAdmin(params: RegisterAdminRequest): Promise<GetUserResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/users/register-admin`, JSON.stringify(params))
+            return await resp.json() as GetUserResponse
+        }
+
+        /**
+         * RemoveRole resets a user's role to EMP.
+         */
+        public async RemoveRole(id: string): Promise<GetUserResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/users/id/${encodeURIComponent(id)}/remove-role`)
+            return await resp.json() as GetUserResponse
+        }
+
+        /**
+         * UnblockUser sets is_active=true. SA only.
+         */
+        public async UnblockUser(id: string): Promise<MessageResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/users/id/${encodeURIComponent(id)}/unblock`)
+            return await resp.json() as MessageResponse
+        }
+    }
+}
+
+export namespace uuid {
+    /**
+     * A UUID is a 128 bit (16 byte) Universal Unique IDentifier as defined in RFC
+     * 4122.
+     */
+    export type UUID = string
+}
+
+// JSONValue represents an arbitrary JSON value.
+export type JSONValue = string | number | boolean | null | JSONValue[] | {[key: string]: JSONValue}
 
 
 function encodeQuery(parts: Record<string, string | string[]>): string {
@@ -980,7 +1726,7 @@ class BaseClient {
         // Add User-Agent header if the script is running in the server
         // because browsers do not allow setting User-Agent headers to requests
         if (!BROWSER) {
-            this.headers["User-Agent"] = "2bqra-Generated-TS-Client (Encore/v1.56.6)";
+            this.headers["User-Agent"] = "hv36e-Generated-TS-Client (Encore/v1.56.6)";
         }
 
         this.requestInit = options.requestInit ?? {};
